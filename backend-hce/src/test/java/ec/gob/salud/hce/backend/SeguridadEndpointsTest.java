@@ -73,6 +73,7 @@ class SeguridadEndpointsTest {
     }
 
     @Test
+    @org.springframework.transaction.annotation.Transactional // revierte el cambio: otros tests usan la clave inicial
     void reiniciarNoPisaLaContrasenaCambiada() throws Exception {
         Usuario admin = usuarioRepository.findByUsername("amora").orElseThrow();
         admin.setPassword(passwordEncoder.encode("clave_cambiada_por_el_usuario"));
