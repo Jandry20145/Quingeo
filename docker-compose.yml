@@ -14,14 +14,9 @@ services:
       MYSQL_CHARACTER_SET_SERVER: utf8mb4
       MYSQL_COLLATION_SERVER: utf8mb4_unicode_ci
     volumes:
-      # Persistencia de datos
+      # Persistencia de datos. El esquema lo crea y actualiza el backend con Flyway
+      # (backend-hce/src/main/resources/db/migration) al arrancar.
       - mysql-data:/var/lib/mysql
-      # Inicializar BD con dump (solo primera vez)
-      - ./Dump20260127.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
-      - ./db/patches/001-fix-azuay-parroquias.sql:/docker-entrypoint-initdb.d/02-fix-azuay-parroquias.sql:ro
-      - ./db/patches/002-referencia-medica.sql:/docker-entrypoint-initdb.d/03-referencia-medica.sql:ro
-      - ./db/patches/003-agregar-enfermedades-cie10.sql:/docker-entrypoint-initdb.d/04-agregar-enfermedades-cie10.sql:ro
-      - ./db/patches/004-anio-escolar.sql:/docker-entrypoint-initdb.d/05-anio-escolar.sql:ro
     ports:
       - "${MYSQL_PORT:-3306}:3306"
     networks:
