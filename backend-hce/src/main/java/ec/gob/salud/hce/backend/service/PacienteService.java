@@ -32,8 +32,15 @@ public class PacienteService {
     public Paciente crearPaciente(PacienteRequestDTO dto) {
 
         // A. GUARDAR DATOS DEL PACIENTE
+        // Una cédula vacía se guarda como NULL: varios pacientes pueden no tener documento.
+        String cedula = normalizarCedula(dto.getCedula());
+        dto.setCedula(cedula);
+        if (cedula != null && !pacienteRepository.findByCedula(cedula).isEmpty()) {
+            throw new IllegalArgumentException("Ya existe un paciente con la cédula " + cedula);
+        }
+
         Paciente paciente = new Paciente();
-        paciente.setCedula(dto.getCedula());
+        paciente.setCedula(cedula);
         paciente.setPrimerNombre(dto.getPrimerNombre());
         paciente.setSegundoNombre(dto.getSegundoNombre());
         paciente.setApellidoPaterno(dto.getApellidoPaterno());
@@ -109,6 +116,14 @@ public class PacienteService {
 
     public List<Paciente> buscarPorCriterio(String criterio) {
         return pacienteRepository.buscarPorCriterio(criterio);
+    }
+
+    /** Devuelve la cédula sin espacios, o null si viene vacía. */
+    public static String normalizarCedula(String cedula) {
+        if (cedula == null || cedula.isBlank()) {
+            return null;
+        }
+        return cedula.trim();
     }
 
     // VALIDACIÓN DE CÉDULA ECUATORIANA (MÓDULO 10)

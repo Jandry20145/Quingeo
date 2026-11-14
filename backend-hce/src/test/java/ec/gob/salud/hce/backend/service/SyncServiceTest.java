@@ -119,16 +119,44 @@ class SyncServiceTest {
                 .contains("sexo", "tipoSangre", "parentesco", "nivelEducativo");
     }
 
-    // --- Defectos conocidos: se activan cuando se corrijan en las fases 4 y 5 ---
-
     @Test
-    @Disabled("Fase 4: dos pacientes sin cedula se tratan como el mismo y el segundo se pierde")
     void dosPacientesSinCedulaSonPacientesDistintos() {
         List<IdMappingDTO> primero = syncService.procesarSubida(subida("paciente", pacienteOffline("", UUID_A)));
         List<IdMappingDTO> segundo = syncService.procesarSubida(subida("paciente", pacienteOffline("", UUID_B)));
 
         assertThat(segundo.get(0).getNewId()).isNotEqualTo(primero.get(0).getNewId());
     }
+
+    @Test
+    void reenviarUnPacienteSinCedulaNoLoDuplica() {
+        SyncUpRequestDTO request = subida("paciente", pacienteOffline("", UUID_A));
+        long antes = pacienteRepository.count();
+
+        List<IdMappingDTO> primera = syncService.procesarSubida(request);
+        List<IdMappingDTO> segunda = syncService.procesarSubida(request);
+
+        assertThat(pacienteRepository.count()).isEqualTo(antes + 1);
+        assertThat(segunda.get(0).getNewId()).isEqualTo(primera.get(0).getNewId());
+    }
+
+    @Test
+    void laCedulaVaciaSeGuardaComoNula() {
+        List<IdMappingDTO> mapeos = syncService.procesarSubida(subida("paciente", pacienteOffline("   ", UUID_A)));
+
+        Paciente guardado = pacienteRepository.findById(mapeos.get(0).getNewId()).orElseThrow();
+        assertThat(guardado.getCedula()).isNull();
+    }
+
+    @Test
+    void laDescargaIncluyeALosPacientesSinCedula() {
+        syncService.procesarSubida(subida("paciente", pacienteOffline("", UUID_A)));
+
+        SyncDownResponseDTO descarga = syncService.obtenerDatosParaDescargaInicial();
+
+        assertThat(descarga.getPacientes()).anyMatch(p -> UUID_A.equals(p.getUuidOffline()));
+    }
+
+    // --- Defecto conocido: se activa cuando se corrija en la fase 5 ---
 
     @Test
     @Disabled("Fase 5: una consulta reenviada tras un fallo de red se guarda dos veces")

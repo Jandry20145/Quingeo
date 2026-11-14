@@ -65,6 +65,27 @@ class PacienteServiceTest {
     }
 
     @Test
+    void rechazaUnaCedulaQueYaEstaRegistrada() {
+        pacienteService.crearPaciente(pacienteDto(CEDULA_VALIDA));
+
+        assertThatThrownBy(() -> pacienteService.crearPaciente(pacienteDto(CEDULA_VALIDA)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Ya existe");
+
+        assertThat(pacienteRepository.findByCedula(CEDULA_VALIDA)).hasSize(1);
+    }
+
+    @Test
+    void permiteVariosPacientesSinCedula() {
+        Paciente primero = pacienteService.crearPaciente(pacienteDto(""));
+        Paciente segundo = pacienteService.crearPaciente(pacienteDto(null));
+
+        assertThat(primero.getCedula()).isNull();
+        assertThat(segundo.getCedula()).isNull();
+        assertThat(segundo.getIdPaciente()).isNotEqualTo(primero.getIdPaciente());
+    }
+
+    @Test
     void aceptaIdentificacionExtranjeraSinValidarDigitoVerificador() {
         PacienteRequestDTO dto = pacienteDto("AB12345678");
         dto.setTipoIdentificacion("EXTRANJERO");
