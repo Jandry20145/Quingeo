@@ -12,7 +12,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/alimentacion")
-@CrossOrigin(origins = "*")
 public class AlimentacionController {
 
     @Autowired

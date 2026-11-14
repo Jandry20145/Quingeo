@@ -10,7 +10,6 @@ import java.util.List;
 @RestController
 // AQUI ESTA LA CLAVE: Cambiamos la URL para que no diga "catalogos"
 @RequestMapping("/api/grupos-etnicos") 
-@CrossOrigin(origins = "*")
 public class GrupoEtnicoController {
 
     @Autowired
