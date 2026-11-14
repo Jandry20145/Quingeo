@@ -5,7 +5,10 @@ import lombok.Data;
 
 @Entity
 @Table(name = "planes_terapeuticos") // Nombre de la tabla en BD
-@Data // Lombok genera automáticamente los Getters y Setters
+// Sin @Data: cada fila es un elemento distinto aunque sus campos coincidan (identidad por objeto).
+@lombok.Getter
+@lombok.Setter
+@lombok.ToString
 public class PlanTerapeutico {
 
     @Id

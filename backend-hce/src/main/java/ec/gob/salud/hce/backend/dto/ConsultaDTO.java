@@ -10,6 +10,11 @@ import java.util.Map;
 public class ConsultaDTO {
     private Long idConsulta;
     private Integer idPaciente;
+
+    // Identificador local de la consulta (generado en el navegador).
+    private String uuidOffline;
+    // Alternativa a idPaciente cuando el navegador aún no conoce el id del servidor.
+    private String uuidPaciente;
     
     private LocalDate fecha;
     private LocalTime hora;

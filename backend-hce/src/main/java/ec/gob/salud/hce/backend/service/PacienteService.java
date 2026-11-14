@@ -104,6 +104,66 @@ public class PacienteService {
         return paciente;
     }
 
+    // --- 1b. ACTUALIZAR PACIENTE (edición hecha en el navegador) ---
+    @Transactional
+    public Paciente actualizarPaciente(Paciente paciente, PacienteRequestDTO dto) {
+        String cedula = normalizarCedula(dto.getCedula());
+        if (cedula != null && !cedula.equals(paciente.getCedula())) {
+            boolean ocupada = pacienteRepository.findByCedula(cedula).stream()
+                    .anyMatch(otro -> !otro.getIdPaciente().equals(paciente.getIdPaciente()));
+            if (ocupada) {
+                throw new IllegalArgumentException("Ya existe un paciente con la cédula " + cedula);
+            }
+        }
+        if (cedula != null && cedula.length() == 10 && !"EXTRANJERO".equals(dto.getTipoIdentificacion())
+                && !validarCedulaEcuatoriana(cedula)) {
+            throw new IllegalArgumentException("Cédula ecuatoriana inválida (falló verificación módulo 11)");
+        }
+
+        paciente.setCedula(cedula);
+        paciente.setTipoIdentificacion(dto.getTipoIdentificacion());
+        paciente.setPrimerNombre(dto.getPrimerNombre());
+        paciente.setSegundoNombre(dto.getSegundoNombre());
+        paciente.setApellidoPaterno(dto.getApellidoPaterno());
+        paciente.setApellidoMaterno(dto.getApellidoMaterno());
+        paciente.setFechaNacimiento(dto.getFechaNacimiento());
+        paciente.setSexo(dto.getSexo());
+        paciente.setTipoSangre(dto.getTipoSangre());
+        paciente.setAnioEscolar(dto.getAnioEscolar());
+        paciente.setIdGrupoEtnico(dto.getIdGrupoEtnico());
+        paciente.setIdParroquia(dto.getIdParroquia());
+        paciente.setIdPrqCanton(dto.getIdPrqCanton());
+        paciente.setIdPrqCntProvincia(dto.getIdPrqCntProvincia());
+        // Se marca siempre: un cambio solo en el tutor también debe llegar a los demás equipos.
+        paciente.setLastModified(java.time.LocalDateTime.now());
+
+        if (dto.getTutor() != null) {
+            TutorDTO tutorDto = dto.getTutor();
+            List<PacienteTutor> relaciones = paciente.getPacientesTutores();
+            PacienteTutor relacion = (relaciones == null || relaciones.isEmpty()) ? null : relaciones.get(0);
+            Tutor tutor = relacion != null && relacion.getTutor() != null ? relacion.getTutor() : new Tutor();
+            tutor.setPrimerNombre(tutorDto.getPrimerNombre());
+            tutor.setSegundoNombre(tutorDto.getSegundoNombre());
+            tutor.setPrimerApellido(tutorDto.getPrimerApellido());
+            tutor.setSegundoApellido(tutorDto.getSegundoApellido());
+            tutor.setTelefono(tutorDto.getTelefono());
+            tutor.setNivelEducativo(tutorDto.getNivelEducativo());
+            tutor.setDireccion(tutorDto.getDireccion());
+            tutor.setIdParroquia(tutorDto.getIdParroquia());
+            tutor = tutorRepository.save(tutor);
+
+            if (relacion == null) {
+                relacion = new PacienteTutor();
+                relacion.setPaciente(paciente);
+            }
+            relacion.setTutor(tutor);
+            relacion.setParentesco(tutorDto.getParentesco());
+            pacienteTutorRepository.save(relacion);
+        }
+
+        return pacienteRepository.save(paciente);
+    }
+
     // --- 2. LISTAR TODOS (Faltaba este método) ---
     public List<Paciente> listarTodos() {
         return pacienteRepository.findAll();

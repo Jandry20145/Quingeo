@@ -10,7 +10,6 @@ import ec.gob.salud.hce.backend.entity.Paciente;
 import ec.gob.salud.hce.backend.repository.ConsultaRepository;
 import ec.gob.salud.hce.backend.repository.PacienteRepository;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -156,21 +155,98 @@ class SyncServiceTest {
         assertThat(descarga.getPacientes()).anyMatch(p -> UUID_A.equals(p.getUuidOffline()));
     }
 
-    // --- Defecto conocido: se activa cuando se corrija en la fase 5 ---
-
     @Test
-    @Disabled("Fase 5: una consulta reenviada tras un fallo de red se guarda dos veces")
     void reenviarLaMismaConsultaNoLaDuplica() {
         Paciente paciente = pacienteService.crearPaciente(
                 PacienteServiceTest.pacienteDto(PacienteServiceTest.CEDULA_VALIDA));
         ConsultaServiceTest.iniciarSesionComo("medico_real");
         ConsultaDTO consulta = ConsultaServiceTest.consultaDto(paciente.getIdPaciente());
-        consulta.setJsonCompleto(Map.of("id", "consulta-local-1"));
+        // Cliente antiguo: el identificador local solo viaja dentro del respaldo JSON.
+        consulta.setJsonCompleto(Map.of("id", UUID_B));
         SyncUpRequestDTO request = subida("consulta", consulta);
 
         syncService.procesarSubida(request);
         syncService.procesarSubida(request);
 
         assertThat(consultaRepository.findByPaciente_IdPaciente(paciente.getIdPaciente())).hasSize(1);
+    }
+
+    @Test
+    void actualizarUnaConsultaCambiaLaExistente() {
+        Paciente paciente = pacienteService.crearPaciente(
+                PacienteServiceTest.pacienteDto(PacienteServiceTest.CEDULA_VALIDA));
+        ConsultaServiceTest.iniciarSesionComo("medico_real");
+        ConsultaDTO consulta = ConsultaServiceTest.consultaDto(paciente.getIdPaciente());
+        consulta.setUuidOffline(UUID_A);
+        syncService.procesarSubida(subida("consulta", consulta));
+
+        consulta.setMotivo("Motivo corregido");
+        SyncUpRequestDTO edicion = subida("consulta", consulta);
+        edicion.setType("UPDATE");
+        List<IdMappingDTO> mapeos = syncService.procesarSubida(edicion);
+
+        List<ec.gob.salud.hce.backend.entity.Consulta> guardadas =
+                consultaRepository.findByPaciente_IdPaciente(paciente.getIdPaciente());
+        assertThat(guardadas).hasSize(1);
+        assertThat(guardadas.get(0).getMotivoConsulta()).isEqualTo("Motivo corregido");
+        assertThat(mapeos.get(0).getUuidOffline()).isEqualTo(UUID_A);
+        assertThat(mapeos.get(0).getEntityType()).isEqualTo("consulta");
+    }
+
+    @Test
+    void unaConsultaPuedeIndicarAlPacientePorSuUuid() {
+        syncService.procesarSubida(subida("paciente", pacienteOffline("", UUID_A)));
+        ConsultaServiceTest.iniciarSesionComo("medico_real");
+        ConsultaDTO consulta = ConsultaServiceTest.consultaDto(null);
+        consulta.setUuidPaciente(UUID_A);
+
+        syncService.procesarSubida(subida("consulta", consulta));
+
+        Paciente paciente = pacienteRepository.findByUuidOffline(UUID_A).orElseThrow();
+        assertThat(consultaRepository.findByPaciente_IdPaciente(paciente.getIdPaciente())).hasSize(1);
+    }
+
+    @Test
+    void actualizarUnPacienteCambiaSusDatosSinDuplicarlo() {
+        syncService.procesarSubida(
+                subida("paciente", pacienteOffline(PacienteServiceTest.CEDULA_VALIDA, UUID_A)));
+        PacienteRequestDTO editado = pacienteOffline(PacienteServiceTest.CEDULA_VALIDA, UUID_A);
+        editado.setPrimerNombre("Mariana");
+        editado.setTipoSangre("A+");
+        SyncUpRequestDTO edicion = subida("paciente", editado);
+        edicion.setType("UPDATE");
+
+        syncService.procesarSubida(edicion);
+
+        List<Paciente> guardados = pacienteRepository.findByCedula(PacienteServiceTest.CEDULA_VALIDA);
+        assertThat(guardados).hasSize(1);
+        assertThat(guardados.get(0).getPrimerNombre()).isEqualTo("Mariana");
+        assertThat(guardados.get(0).getTipoSangre()).isEqualTo("A+");
+    }
+
+    @Test
+    void unaOperacionDesconocidaSeRechaza() {
+        SyncUpRequestDTO request = subida("paciente", pacienteOffline("", UUID_A));
+        request.setType("DELETE");
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> syncService.procesarSubida(request))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void laDescargaIncrementalSoloTraeLoModificadoDesdeLaFecha() {
+        syncService.procesarSubida(
+                subida("paciente", pacienteOffline(PacienteServiceTest.CEDULA_VALIDA, UUID_A)));
+
+        SyncDownResponseDTO reciente = syncService.obtenerDatosParaDescarga(
+                java.time.LocalDateTime.now().minusMinutes(5));
+        SyncDownResponseDTO futura = syncService.obtenerDatosParaDescarga(
+                java.time.LocalDateTime.now().plusMinutes(5));
+
+        assertThat(reciente.isIncremental()).isTrue();
+        assertThat(reciente.getServerTime()).isNotBlank();
+        assertThat(reciente.getCatalogos()).isNull();
+        assertThat(reciente.getPacientes()).anyMatch(p -> UUID_A.equals(p.getUuidOffline()));
+        assertThat(futura.getPacientes()).noneMatch(p -> UUID_A.equals(p.getUuidOffline()));
     }
 }

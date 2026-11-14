@@ -153,4 +153,68 @@ class ConsultaServiceTest {
         String json = consultaRepository.findById(guardada.getIdConsulta()).orElseThrow().getDatosCompletosJson();
         assertThat(json).contains("\"id\":\"consulta-local-1\"");
     }
+
+    private static ec.gob.salud.hce.backend.dto.PlanTerapeuticoDTO plan(String medicamento) {
+        ec.gob.salud.hce.backend.dto.PlanTerapeuticoDTO plan = new ec.gob.salud.hce.backend.dto.PlanTerapeuticoDTO();
+        plan.setMedicamento(medicamento);
+        plan.setIndicaciones("Cada 8 horas");
+        return plan;
+    }
+
+    private static ec.gob.salud.hce.backend.dto.EstudioLaboratorioDTO estudio(String descripcion) {
+        ec.gob.salud.hce.backend.dto.EstudioLaboratorioDTO estudio = new ec.gob.salud.hce.backend.dto.EstudioLaboratorioDTO();
+        estudio.setTipo("Laboratorio");
+        estudio.setDescripcion(descripcion);
+        estudio.setFecha(LocalDate.now());
+        return estudio;
+    }
+
+    @Test
+    void guardaUnaConsultaConPlanTerapeuticoYEstudios() {
+        Paciente paciente = pacienteDeEdad(48);
+        iniciarSesionComo("medico_real");
+        ConsultaDTO dto = consultaDto(paciente.getIdPaciente());
+        dto.setListaPlan(List.of(plan("Paracetamol")));
+        dto.setListaEstudios(List.of(estudio("Hemograma"), estudio("Uroanálisis")));
+
+        ConsultaDTO guardada = consultaService.guardarConsultaCompleta(dto);
+
+        assertThat(guardada.getListaPlan()).hasSize(1);
+        assertThat(guardada.getListaEstudios()).hasSize(2);
+        assertThat(consultaService.listarPorPaciente(paciente.getIdPaciente()).get(0).getListaEstudios()).hasSize(2);
+    }
+
+    @Test
+    void reenviarUnaConsultaReemplazaSuPlanEnLugarDeAcumularlo() {
+        Paciente paciente = pacienteDeEdad(48);
+        iniciarSesionComo("medico_real");
+        ConsultaDTO dto = consultaDto(paciente.getIdPaciente());
+        dto.setUuidOffline("eeeeeeee-0000-4000-8000-000000000001");
+        dto.setListaPlan(List.of(plan("Paracetamol")));
+        dto.setListaEstudios(List.of(estudio("Hemograma")));
+        consultaService.guardarConsultaCompleta(dto);
+        consultaRepository.flush();
+
+        dto.setListaPlan(List.of(plan("Ibuprofeno")));
+        dto.setListaEstudios(List.of());
+        ConsultaDTO actualizada = consultaService.guardarConsultaCompleta(dto);
+        consultaRepository.flush();
+
+        assertThat(consultaRepository.findByPaciente_IdPaciente(paciente.getIdPaciente())).hasSize(1);
+        assertThat(actualizada.getListaPlan()).extracting("medicamento").containsExactly("Ibuprofeno");
+        assertThat(actualizada.getListaEstudios()).isNullOrEmpty();
+    }
+
+    @Test
+    void aceptaMotivoYEnfermedadActualLargos() {
+        Paciente paciente = pacienteDeEdad(48);
+        iniciarSesionComo("medico_real");
+        ConsultaDTO dto = consultaDto(paciente.getIdPaciente());
+        dto.setMotivo("Fiebre de tres días de evolución acompañada de tos seca y rechazo al alimento");
+        dto.setEnfermedadActual("Detalle ".repeat(200));
+
+        ConsultaDTO guardada = consultaService.guardarConsultaCompleta(dto);
+
+        assertThat(guardada.getMotivo()).hasSizeGreaterThan(50);
+    }
 }
