@@ -34,9 +34,20 @@ public class AuthController {
     private final ConsultaRepository consultaRepository;
     private final JwtService jwtService;
     private final org.springframework.security.crypto.password.PasswordEncoder passwordEncoder;
+    private final ec.gob.salud.hce.backend.security.IntentosLogin intentosLogin;
+    private final ec.gob.salud.hce.backend.service.AuditoriaService auditoria;
 
     @PostMapping("/login")
     public ResponseEntity<Map<String, Object>> login(@jakarta.validation.Valid @RequestBody LoginRequest request, HttpServletRequest httpRequest) {
+        String ip = httpRequest.getRemoteAddr();
+        if (intentosLogin.estaBloqueado(request.getUsername(), ip)) {
+            auditoria.registrar(request.getUsername(), "LOGIN_BLOQUEADO", null, httpRequest);
+            Map<String, Object> bloqueado = new HashMap<>();
+            bloqueado.put("success", false);
+            bloqueado.put("error", "Demasiados intentos fallidos. Espere 15 minutos e inténtelo de nuevo.");
+            return ResponseEntity.status(429).body(bloqueado);
+        }
+
         try {
             Authentication authentication = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(request.getUsername(), request.getPassword())
@@ -47,6 +58,8 @@ public class AuthController {
                     .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
 
             String token = jwtService.generateToken(usuarioReal.getUsername());
+            intentosLogin.registrarExito(request.getUsername(), ip);
+            auditoria.registrar(usuarioReal.getUsername(), "LOGIN", null, httpRequest);
 
             Map<String, Object> response = new HashMap<>();
             response.put("success", true);
@@ -60,6 +73,8 @@ public class AuthController {
                     .header(HttpHeaders.SET_COOKIE, buildAuthCookie(token, httpRequest.isSecure()).toString())
                     .body(response);
         } catch (Exception e) {
+            intentosLogin.registrarFallo(request.getUsername(), ip);
+            auditoria.registrar(request.getUsername(), "LOGIN_FALLIDO", null, httpRequest);
             Map<String, Object> errorResponse = new HashMap<>();
             errorResponse.put("success", false);
             errorResponse.put("error", "Credenciales incorrectas");
@@ -69,6 +84,7 @@ public class AuthController {
 
     @PostMapping("/logout")
     public ResponseEntity<Map<String, Object>> logout(HttpServletRequest httpRequest) {
+        auditoria.registrar("LOGOUT", null, httpRequest);
         SecurityContextHolder.clearContext();
 
         Map<String, Object> response = new HashMap<>();
@@ -130,7 +146,7 @@ public class AuthController {
     @PostMapping("/password")
     public ResponseEntity<Map<String, Object>> cambiarPassword(
             @jakarta.validation.Valid @RequestBody ec.gob.salud.hce.backend.dto.CambioPasswordRequest request,
-            Authentication authentication) {
+            Authentication authentication, HttpServletRequest httpRequest) {
         Usuario usuario = usuarioRepository.findByUsername(authentication.getName())
                 .orElseThrow(() -> new IllegalArgumentException("Usuario no encontrado"));
 
@@ -143,6 +159,7 @@ public class AuthController {
 
         usuario.setPassword(passwordEncoder.encode(request.getPasswordNueva()));
         usuarioRepository.save(usuario);
+        auditoria.registrar("CAMBIO_PASSWORD", null, httpRequest);
 
         Map<String, Object> response = new HashMap<>();
         response.put("success", true);

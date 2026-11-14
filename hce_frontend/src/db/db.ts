@@ -133,17 +133,19 @@ export const dbHelpers = {
         }
     },
 
-    // Cambio pendiente de una entidad concreta, para fusionar ediciones sucesivas
+    // Cambio aún no aceptado por el servidor (pendiente o rechazado) de una entidad
+    // concreta, para fusionar en él las ediciones sucesivas
     async findPendingItem(
         entity: SyncQueueItem['entity'],
         coincide: (data: any) => boolean
     ): Promise<SyncQueueItem | undefined> {
-        const pendientes = await db.syncQueue.where('synced').equals(0).toArray();
+        const pendientes = await db.syncQueue.where('synced').anyOf(0, 2).toArray();
         return pendientes.find(item => item.entity === entity && coincide(item.data));
     },
 
     async updateSyncItemData(itemId: number, data: any): Promise<void> {
-        await db.syncQueue.update(itemId, { data });
+        // Si el servidor lo había rechazado, la corrección lo vuelve a poner en cola.
+        await db.syncQueue.update(itemId, { data, synced: 0, lastError: undefined });
     },
 
     // Limpiar items sincronizados (opcional, para no llenar la BD)

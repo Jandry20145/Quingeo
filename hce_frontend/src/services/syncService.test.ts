@@ -171,6 +171,24 @@ describe('ediciones locales', () => {
   })
 })
 
+describe('cambios rechazados', () => {
+  it('corregir el registro vuelve a poner en cola el cambio rechazado', async () => {
+    await dbHelpers.savePaciente(pacienteLocal({ cedula: '1710034066' }))
+    await dbHelpers.addToSyncQueue({ entity: 'paciente', type: 'CREATE', data: pacienteLocal({ cedula: '1710034066' }) })
+    simularServidor(() => ({ status: 400, body: { message: 'Cédula ecuatoriana inválida' } }))
+    await syncService.syncUp()
+    expect((await syncService.getStatus()).failedChanges).toBe(1)
+
+    await actualizarPaciente(pacienteLocal({ cedula: '1710034065' }))
+
+    const pendientes = await dbHelpers.getPendingSyncItems()
+    expect(await dbHelpers.getRejectedSyncItems()).toHaveLength(0)
+    expect(pendientes).toHaveLength(1)
+    expect(pendientes[0]).toMatchObject({ entity: 'paciente', type: 'CREATE' })
+    expect(pendientes[0].data.cedula).toBe('1710034065')
+  })
+})
+
 describe('descarga', () => {
   const pacienteServidor = {
     idPaciente: 42,

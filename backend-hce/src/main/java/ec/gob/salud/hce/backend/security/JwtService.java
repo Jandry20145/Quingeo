@@ -19,6 +19,10 @@ public class JwtService {
     private final Key secretKey;
 
     public JwtService(@Value("${JWT_SECRET}") String secret) {
+        if (secret.startsWith("tu_clave_secreta")) {
+            throw new IllegalStateException(
+                    "JWT_SECRET tiene el valor de ejemplo de .env.example: defina uno propio y aleatorio");
+        }
         byte[] bytes = secret.getBytes(StandardCharsets.UTF_8);
         if (bytes.length < MIN_SECRET_BYTES) {
             throw new IllegalStateException(

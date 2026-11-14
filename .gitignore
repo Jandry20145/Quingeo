@@ -48,6 +48,8 @@ pnpm-debug.log*
 # Los dumps pueden contener datos de pacientes: nunca se suben al repositorio.
 Dump*.sql
 *.dump.sql
+# Respaldos generados con "docker compose run --rm backup"
+backups/
 
 .fake
 SPLIT.md

@@ -36,6 +36,11 @@ public class BackendHceApplication {
 		if (repository.findByUsername(username).isPresent()) {
 			return;
 		}
+		// Solo importa al crear: si el usuario ya existe, esta clave no se usa.
+		if (defaultUserPassword.startsWith("cambia_esta")) {
+			throw new IllegalStateException(
+					"HCE_DEFAULT_USER_PASSWORD tiene el valor de ejemplo de .env.example: defina uno propio");
+		}
 		Usuario usuario = new Usuario();
 		usuario.setUsername(username);
 		usuario.setPassword(passwordEncoder.encode(defaultUserPassword));
