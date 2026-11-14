@@ -1,8 +1,9 @@
 import { Navigate, Outlet } from "react-router-dom";
 import Sidebar from "./Sidebar";
+import { getUsuarioActual } from "../../services/authSession";
 
 export default function MainLayout() {
-  if (!localStorage.getItem('usuarioLogueado')) {
+  if (!getUsuarioActual()) {
     return <Navigate to="/" replace />;
   }
 

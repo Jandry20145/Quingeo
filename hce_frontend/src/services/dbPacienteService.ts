@@ -1,7 +1,8 @@
 import { db, dbHelpers } from '../db/db';
 import type { CatalogoItem } from '../db/db';
 import type { Paciente } from '../models/Paciente';
-import { API_BASE_URL, handleUnauthorized } from './authSession';
+import { API_BASE_URL, getUsuarioActual, handleUnauthorized } from './authSession';
+import { partirNombre } from '../utils/nombres.utils';
 
 type PacienteBackendPayload = {
     idPaciente?: number;
@@ -37,14 +38,6 @@ type PacienteBackendPayload = {
     };
 };
 
-function splitFullName(value?: string) {
-    const parts = value?.trim().split(/\s+/).filter(Boolean) ?? [];
-    return {
-        first: parts[0] ?? '',
-        second: parts.slice(1).join(' ')
-    };
-}
-
 function splitPersonName(value?: string) {
     const parts = value?.trim().split(/\s+/).filter(Boolean) ?? [];
     return {
@@ -53,17 +46,6 @@ function splitPersonName(value?: string) {
         primerApellido: parts[2] ?? '',
         segundoApellido: parts.slice(3).join(' ')
     };
-}
-
-function getCurrentUsername(): string | undefined {
-    try {
-        const storedUser = localStorage.getItem('usuarioLogueado');
-        if (!storedUser) return undefined;
-        const parsed = JSON.parse(storedUser);
-        return parsed?.usuario || parsed?.nombre || undefined;
-    } catch {
-        return undefined;
-    }
 }
 
 async function findCatalogoByNombre(tipo: string, nombre?: string, parentId?: number): Promise<CatalogoItem | undefined> {
@@ -78,8 +60,8 @@ async function findCatalogoByNombre(tipo: string, nombre?: string, parentId?: nu
 }
 
 export async function mapPacienteFrontendToBackend(paciente: Paciente): Promise<PacienteBackendPayload> {
-    const nombres = splitFullName(paciente.nombres);
-    const apellidos = splitFullName(paciente.apellidos);
+    const nombres = partirNombre(paciente.nombres);
+    const apellidos = partirNombre(paciente.apellidos);
     const tutor = splitPersonName(paciente.filiacion?.nombreResponsable);
 
     const provincia = await findCatalogoByNombre('provincia', paciente.provincia);
@@ -93,10 +75,10 @@ export async function mapPacienteFrontendToBackend(paciente: Paciente): Promise<
 
     return {
         idPaciente: paciente.idPaciente,
-        apellidoPaterno: apellidos.first,
-        apellidoMaterno: apellidos.second,
-        primerNombre: nombres.first,
-        segundoNombre: nombres.second,
+        apellidoPaterno: paciente.apellidoPaterno ?? apellidos.primero,
+        apellidoMaterno: paciente.apellidoMaterno ?? apellidos.segundo,
+        primerNombre: paciente.primerNombre ?? nombres.primero,
+        segundoNombre: paciente.segundoNombre ?? nombres.segundo,
         cedula: paciente.cedula,
         tipoIdentificacion: paciente.tipoIdentificacion || 'CEDULA',
         anioEscolar: paciente.anioEscolar || null,
@@ -107,7 +89,7 @@ export async function mapPacienteFrontendToBackend(paciente: Paciente): Promise<
         idParroquia: parroquia?.codigo ? Number(parroquia.codigo) : undefined,
         idPrqCanton: canton?.codigo ? Number(canton.codigo) : undefined,
         idPrqCntProvincia: provincia?.codigo ? Number(provincia.codigo) : undefined,
-        usuario: getCurrentUsername(),
+        usuario: getUsuarioActual()?.username,
         uuidOffline: paciente.uuidOffline!,
         origin: 'frontend',
         tutor: paciente.filiacion ? {

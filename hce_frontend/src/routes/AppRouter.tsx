@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, useParams } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useParams } from 'react-router-dom';
 import Login from '../pages/auth/Login';
 import MainLayout from '../components/layout/MainLayout';
 import Dashboard from '../pages/dashboard/Dashboard';
@@ -10,6 +10,8 @@ import HistorialIndex from '../pages/historial/HistorialIndex';
 import VerHistorialCompleto from '../pages/historial/VerHistorialCompleto';
 import HistorialUsuarios from '../pages/dashboard/HistorialUsuarios';
 import AdminUsuarios from '../pages/admin/AdminUsuarios';
+import CambiarPassword from '../pages/cuenta/CambiarPassword';
+import { esAdmin } from '../services/authSession';
 import { ReporteCompletoHCE } from '../pages/historial/components/ReporteCompletoHCE';
 import { obtenerPacientes } from '../services/dbPacienteService';
 import { useState, useEffect } from 'react';
@@ -31,6 +33,11 @@ const ReporteHCEWrapper = () => {
   return <ReporteCompletoHCE paciente={paciente} />;
 };
 
+// El servidor ya rechaza estas rutas a quien no es administrador; esto evita mostrar
+// una pantalla que solo daría errores.
+const SoloAdmin = ({ children }: { children: React.ReactElement }) =>
+  esAdmin() ? children : <Navigate to="/dashboard" replace />;
+
 export default function AppRouter() {
   return (
     <BrowserRouter>
@@ -40,7 +47,7 @@ export default function AppRouter() {
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/pacientes/registro" element={<RegistroPaciente />} />
           <Route path="/pacientes/consulta" element={<ConsultaPacientes />} />
-          <Route path="/pacientes/actualizar" element={<ActualizarPaciente />} />
+          <Route path="/pacientes/actualizar/:uuid" element={<ActualizarPaciente />} />
 
           {/* Gestión de Historial */}
           <Route path="/historial/:cedula" element={<HistorialConsultas />} />
@@ -52,7 +59,8 @@ export default function AppRouter() {
           <Route path="/reporte-hce/:cedula" element={<ReporteHCEWrapper />} />
 
           <Route path="/historial-usuarios" element={<HistorialUsuarios />} />
-          <Route path="/admin/usuarios" element={<AdminUsuarios />} />
+          <Route path="/admin/usuarios" element={<SoloAdmin><AdminUsuarios /></SoloAdmin>} />
+          <Route path="/cuenta/password" element={<CambiarPassword />} />
         </Route>
       </Routes>
     </BrowserRouter>

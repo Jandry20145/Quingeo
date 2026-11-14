@@ -50,9 +50,6 @@ jobs:
         run: npm test
       - name: Build
         run: npm run build
-      # ESLint tiene errores heredados (sobre todo `any`). Se informa pero no bloquea
-      # hasta que se limpien en la fase de saneamiento del frontend; entonces quitar
-      # continue-on-error.
-      - name: Lint (informativo)
+      # Los usos de `any` heredados son avisos; cualquier error de lint bloquea.
+      - name: Lint
         run: npm run lint
-        continue-on-error: true
