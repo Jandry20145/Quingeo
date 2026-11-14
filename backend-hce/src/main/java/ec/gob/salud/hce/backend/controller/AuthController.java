@@ -33,9 +33,10 @@ public class AuthController {
     private final UsuarioRepository usuarioRepository;
     private final ConsultaRepository consultaRepository;
     private final JwtService jwtService;
+    private final org.springframework.security.crypto.password.PasswordEncoder passwordEncoder;
 
     @PostMapping("/login")
-    public ResponseEntity<Map<String, Object>> login(@RequestBody LoginRequest request, HttpServletRequest httpRequest) {
+    public ResponseEntity<Map<String, Object>> login(@jakarta.validation.Valid @RequestBody LoginRequest request, HttpServletRequest httpRequest) {
         try {
             Authentication authentication = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(request.getUsername(), request.getPassword())
@@ -104,43 +105,49 @@ public class AuthController {
      * Mapea las consultas registradas en la base de datos MySQL.
      */
     @GetMapping("/historial")
-    public ResponseEntity<?> getHistorial() {
-        try {
-            List<Map<String, Object>> historial = consultaRepository.findAll().stream().map(c -> {
-                Map<String, Object> actividad = new HashMap<>();
-                
-                // Usamos idConsulta definido en la entidad
-                actividad.put("id", c.getIdConsulta());
-                
-                // Extraemos el médico directamente del String 'usuarioMedico'
-                actividad.put("usuarioNombre", c.getUsuarioMedico() != null ? c.getUsuarioMedico() : "Médico no asignado");
-                
-                actividad.put("accion", "CONSULTA REGISTRADA"); 
-                
-                // Validación del paciente para evitar el error 500 si los datos son nulos
-                if (c.getPaciente() != null) {
-                    // Se asume que Paciente tiene getNombres() y getApellidos() basados en errores previos
-                    String nombrePac = c.getPaciente().getPrimerNombre() + " " + c.getPaciente().getApellidoPaterno();
-                    actividad.put("pacienteNombre", nombrePac);
-                } else {
-                    actividad.put("pacienteNombre", "Paciente no identificado");
-                }
-                
-                // Fecha capturada por @PrePersist en la entidad
-                actividad.put("fechaHora", c.getFechaCreacion());
-                
-                return actividad;
-            }).collect(Collectors.toList());
+    public ResponseEntity<List<Map<String, Object>>> getHistorial() {
+        List<Map<String, Object>> historial = consultaRepository.findAll().stream().map(c -> {
+            Map<String, Object> actividad = new HashMap<>();
+            actividad.put("id", c.getIdConsulta());
+            actividad.put("usuarioNombre", c.getUsuarioMedico() != null ? c.getUsuarioMedico() : "Médico no asignado");
+            actividad.put("accion", "CONSULTA REGISTRADA");
+            if (c.getPaciente() != null) {
+                actividad.put("pacienteNombre",
+                        c.getPaciente().getPrimerNombre() + " " + c.getPaciente().getApellidoPaterno());
+            } else {
+                actividad.put("pacienteNombre", "Paciente no identificado");
+            }
+            actividad.put("fechaHora", c.getFechaCreacion());
+            return actividad;
+        }).collect(Collectors.toList());
 
-            return ResponseEntity.ok(historial);
-        } catch (Exception e) {
-            // Imprime el error en la consola de Spring Boot para depuración
-            e.printStackTrace(); 
-            Map<String, String> errorMap = new HashMap<>();
-            errorMap.put("error", "Error interno al procesar el historial");
-            errorMap.put("details", e.getMessage());
-            return ResponseEntity.status(500).body(errorMap);
+        return ResponseEntity.ok(historial);
+    }
+
+    /**
+     * Cambia la contraseña del usuario que tiene la sesión iniciada.
+     */
+    @PostMapping("/password")
+    public ResponseEntity<Map<String, Object>> cambiarPassword(
+            @jakarta.validation.Valid @RequestBody ec.gob.salud.hce.backend.dto.CambioPasswordRequest request,
+            Authentication authentication) {
+        Usuario usuario = usuarioRepository.findByUsername(authentication.getName())
+                .orElseThrow(() -> new IllegalArgumentException("Usuario no encontrado"));
+
+        if (!passwordEncoder.matches(request.getPasswordActual(), usuario.getPassword())) {
+            throw new IllegalArgumentException("La contraseña actual no es correcta");
         }
+        if (passwordEncoder.matches(request.getPasswordNueva(), usuario.getPassword())) {
+            throw new IllegalArgumentException("La contraseña nueva debe ser distinta de la actual");
+        }
+
+        usuario.setPassword(passwordEncoder.encode(request.getPasswordNueva()));
+        usuarioRepository.save(usuario);
+
+        Map<String, Object> response = new HashMap<>();
+        response.put("success", true);
+        response.put("mensaje", "Contraseña actualizada");
+        return ResponseEntity.ok(response);
     }
 
 }

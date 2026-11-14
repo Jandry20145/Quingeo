@@ -13,6 +13,9 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/reportes")
 public class ReporteController {
 
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(ReporteController.class);
+
+
     @Autowired
     private ReporteService reporteService;
     
@@ -35,7 +38,7 @@ public class ReporteController {
                     .body(pdfBytes);
 
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("No se pudo generar el reporte de historia clínica", e);
             return ResponseEntity.internalServerError().build();
         }
     }

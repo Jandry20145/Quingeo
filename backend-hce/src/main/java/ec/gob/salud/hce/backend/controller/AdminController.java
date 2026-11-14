@@ -30,7 +30,7 @@ public class AdminController {
     }
 
     @PostMapping("/usuarios")
-    public ResponseEntity<?> crearUsuario(@RequestBody UsuarioDTO dto) {
+    public ResponseEntity<?> crearUsuario(@jakarta.validation.Valid @RequestBody UsuarioDTO dto) {
         if (usuarioRepository.findByUsername(dto.getUsername()).isPresent()) {
             return ResponseEntity.badRequest().body(Map.of("error", "El usuario ya existe"));
         }
