@@ -5,6 +5,10 @@ import ec.gob.salud.hce.backend.entity.*;
 import ec.gob.salud.hce.backend.mapper.ConsultaMapper;
 import ec.gob.salud.hce.backend.repository.*;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,6 +33,13 @@ public class ConsultaService {
 
     @Transactional
     public ConsultaDTO guardarConsultaCompleta(ConsultaDTO dto) {
+        // El médico responsable sale de la sesión autenticada, nunca de lo que envíe el cliente.
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !auth.isAuthenticated() || auth instanceof AnonymousAuthenticationToken) {
+            throw new AccessDeniedException("Se requiere un usuario autenticado para registrar una consulta");
+        }
+        dto.setUsuario(auth.getName());
+
         Paciente paciente = pacienteRepository.findById(dto.getIdPaciente())
                 .orElseThrow(() -> new RuntimeException("Paciente no encontrado"));
 

@@ -36,7 +36,7 @@ El proyecto utiliza **Docker Compose** para orquestar los siguientes servicios:
 *   **hce-mysql (Base de Datos):**
     *   Imagen: `mysql:8.0`
     *   Persistencia: Volumen `hce-mysql-data` (Los datos NO se pierden al reiniciar).
-    *   Inicialización: Carga automática de `Dump20260127.sql` si la base está vacía.
+    *   Inicialización: el backend crea y actualiza el esquema con Flyway (`backend-hce/src/main/resources/db/migration`).
 
 *   **hce-backend (API REST):**
     *   Tecnología: Java 21 (Spring Boot).
