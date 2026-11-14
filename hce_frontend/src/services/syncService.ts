@@ -81,27 +81,34 @@ class SyncService {
             const data = await response.json();
 
             if (data.pacientes && Array.isArray(data.pacientes)) {
-                // Deduplicar por cédula antes de procesar
+                // El servidor garantiza una fila por paciente. Se indexa por UUID offline
+                // (o por cédula si faltara) para no descartar a los pacientes sin cédula.
                 const pacientesUnicosMap = new Map();
                 data.pacientes.forEach((p: Paciente) => {
-                    if (p.cedula && !pacientesUnicosMap.has(p.cedula)) {
-                        pacientesUnicosMap.set(p.cedula, p);
+                    const clave = p.uuidOffline || p.cedula;
+                    if (clave && !pacientesUnicosMap.has(clave)) {
+                        pacientesUnicosMap.set(clave, p);
                     }
                 });
 
                 const pendingItems = await dbHelpers.getPendingSyncItems();
+                const pendingPacientes = pendingItems.filter(item => item.entity === 'paciente');
                 const pendingPacientesCedulas = new Set(
-                    pendingItems
-                        .filter(item => item.entity === 'paciente')
-                        .map(item => item.data.cedula)
+                    pendingPacientes.map(item => item.data.cedula).filter(Boolean)
+                );
+                const pendingPacientesUuids = new Set(
+                    pendingPacientes.map(item => item.data.uuidOffline).filter(Boolean)
                 );
 
                 // Fetch all local patients to map cedula -> uuidOffline to prevent duplicates
                 const localPacientes = await db.pacientes.toArray();
-                const localCedulaToUuid = new Map(localPacientes.map(lp => [lp.cedula, lp.uuidOffline]));
+                const localCedulaToUuid = new Map(
+                    localPacientes.filter(lp => lp.cedula).map(lp => [lp.cedula, lp.uuidOffline])
+                );
 
                 const pacientesToUpdate = Array.from(pacientesUnicosMap.values())
-                    .filter((p: any) => !pendingPacientesCedulas.has(p.cedula))
+                    .filter((p: any) => !(p.cedula && pendingPacientesCedulas.has(p.cedula))
+                        && !(p.uuidOffline && pendingPacientesUuids.has(p.uuidOffline)))
                     .map((p: any): Paciente => {
                         const nombres = [p.primerNombre, p.segundoNombre].filter(Boolean).join(' ').trim();
                         const apellidos = [p.apellidoPaterno, p.apellidoMaterno].filter(Boolean).join(' ').trim();
@@ -116,7 +123,7 @@ class SyncService {
                             };
                         }
 
-                        const existingUuid = localCedulaToUuid.get(p.cedula);
+                        const existingUuid = p.cedula ? localCedulaToUuid.get(p.cedula) : undefined;
 
                         return {
                             ...p,

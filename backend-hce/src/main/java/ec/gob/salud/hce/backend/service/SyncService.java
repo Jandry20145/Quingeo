@@ -74,22 +74,12 @@ public class SyncService {
         try {
             SyncDownResponseDTO response = new SyncDownResponseDTO();
 
-            // Cargar Pacientes con sus tutores y deduplicar por cédula
-            System.out.println("DEBUG: Cargando Pacientes...");
-            java.util.List<ec.gob.salud.hce.backend.dto.PacienteResponseDTO> todosPacientes = pacienteRepository.findAllWithTutores().stream()
+            // Cargar pacientes con sus tutores. La base garantiza una fila por paciente,
+            // así que se envían todos, incluidos los que no tienen cédula.
+            response.setPacientes(pacienteRepository.findAllWithTutores().stream()
                     .map(pacienteMapper::toDTO)
-                    .collect(java.util.stream.Collectors.toList());
-            
-            // Quedarnos con el registro más reciente o simplemente el primero por cada cédula
-            java.util.Map<String, ec.gob.salud.hce.backend.dto.PacienteResponseDTO> pacientesUnicos = new java.util.LinkedHashMap<>();
-            for (ec.gob.salud.hce.backend.dto.PacienteResponseDTO p : todosPacientes) {
-                if (p.getCedula() != null && !pacientesUnicos.containsKey(p.getCedula())) {
-                    pacientesUnicos.put(p.getCedula(), p);
-                }
-            }
-            
-            response.setPacientes(new java.util.ArrayList<>(pacientesUnicos.values()));
-            System.out.println("DEBUG: Pacientes cargados y deduplicados: "
+                    .collect(java.util.stream.Collectors.toList()));
+            System.out.println("DEBUG: Pacientes cargados: "
                     + (response.getPacientes() != null ? response.getPacientes().size() : 0));
 
             // Cargar Antecedentes
@@ -246,9 +236,18 @@ public class SyncService {
                     ec.gob.salud.hce.backend.dto.PacienteRequestDTO dto = objectMapper.convertValue(request.getData(),
                             ec.gob.salud.hce.backend.dto.PacienteRequestDTO.class);
 
-                    // VERIFICAR SI YA EXISTE UN PACIENTE CON ESA CÉDULA
-                    java.util.List<ec.gob.salud.hce.backend.entity.Paciente> existentes = pacienteRepository
-                            .findByCedula(dto.getCedula());
+                    // Identificar al paciente: primero por su UUID offline (reenvío del mismo
+                    // registro) y, si no, por cédula cuando la tiene. Un paciente sin cédula
+                    // nunca se confunde con otro.
+                    String cedula = PacienteService.normalizarCedula(dto.getCedula());
+                    dto.setCedula(cedula);
+                    java.util.List<ec.gob.salud.hce.backend.entity.Paciente> existentes = new java.util.ArrayList<>();
+                    if (dto.getUuidOffline() != null && !dto.getUuidOffline().isBlank()) {
+                        pacienteRepository.findByUuidOffline(dto.getUuidOffline()).ifPresent(existentes::add);
+                    }
+                    if (existentes.isEmpty() && cedula != null) {
+                        existentes.addAll(pacienteRepository.findByCedula(cedula));
+                    }
 
                     if (existentes.isEmpty()) {
                         // Solo crear si no existe

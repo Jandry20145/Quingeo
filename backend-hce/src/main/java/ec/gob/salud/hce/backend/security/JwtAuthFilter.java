@@ -41,8 +41,6 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                                     userDetails, null, userDetails.getAuthorities());
 
                     SecurityContextHolder.getContext().setAuthentication(auth);
-                } else {
-                    System.out.println("JWT Token inválido: " + token);
                 }
             } catch (Exception e) {
                 System.out.println("Error procesando JWT: " + e.getMessage());
