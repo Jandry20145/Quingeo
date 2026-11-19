@@ -1,4 +1,4 @@
-# HCE Quingeo
+# HCE Pediátrica
 
 Historia Clínica Electrónica pediátrica que funciona sin conexión: el personal registra
 pacientes y consultas en el navegador y los datos se sincronizan con el servidor cuando hay red.
@@ -15,7 +15,7 @@ pacientes y consultas en el navegador y los datos se sincronizan con el servidor
 Requisito: Docker Desktop en ejecución.
 
 1. Copie `.env.example` como `.env` y defina **sus propios valores** para
-   `MYSQL_ROOT_PASSWORD`, `HCE_DEFAULT_USER_PASSWORD` y `JWT_SECRET` (mínimo 32 caracteres
+   `MYSQL_ROOT_PASSWORD`, `HCE_ADMIN_USERNAME`, `HCE_ADMIN_PASSWORD` y `JWT_SECRET` (mínimo 32 caracteres
    aleatorios). El sistema no arranca con los valores de ejemplo.
 2. Inicie los servicios:
 
@@ -24,9 +24,9 @@ Requisito: Docker Desktop en ejecución.
    ```
 
    En Windows también puede usar `start.bat`.
-3. Abra <http://localhost>. Los usuarios iniciales son `amora` (administrador) y `fvasquez`,
-   con la contraseña de `HCE_DEFAULT_USER_PASSWORD`. Cada uno debe cambiarla desde
-   **Cambiar contraseña** en el menú.
+3. Abra <http://localhost>. El único usuario inicial es el administrador de
+   `HCE_ADMIN_USERNAME`, con la contraseña de `HCE_ADMIN_PASSWORD`. Cámbiela desde
+   **Cambiar contraseña** y cree el resto del personal en **Usuarios**.
 
 El backend crea y actualiza el esquema de la base al arrancar. Una instalación nueva empieza
 sin pacientes.

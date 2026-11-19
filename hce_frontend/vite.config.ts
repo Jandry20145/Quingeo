@@ -11,8 +11,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'robots.txt'],
       manifest: {
-        name: 'HCE Quingeo · Historia clínica electrónica',
-        short_name: 'HCE Quingeo',
+        name: 'HCE Pediátrica · Historia clínica electrónica',
+        short_name: 'HCE Pediátrica',
         description: 'Sistema de Historia Clínica Electrónica con soporte offline',
         theme_color: '#f8f5ee',
         background_color: '#f8f5ee',

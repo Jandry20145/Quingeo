@@ -49,7 +49,7 @@ function consultaLocal(extra: Record<string, unknown> = {}) {
     hora: '09:30',
     motivo: 'Fiebre',
     enfermedadActual: 'Tres días de evolución',
-    usuario: 'fvasquez',
+    usuario: 'medico.prueba',
     signosVitales: { peso: '15.2', talla: '98' },
     diagnostico: { principal: { cie10: 'J00', descripcion: 'Rinofaringitis aguda', tipo: 'Definitivo' } },
     ...extra,

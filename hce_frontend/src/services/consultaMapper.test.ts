@@ -7,7 +7,7 @@ const consultaLocal = {
   hora: '09:30',
   motivo: 'Fiebre',
   enfermedadActual: 'Tres días de evolución',
-  usuario: 'fvasquez',
+  usuario: 'medico.prueba',
   signosVitales: { peso: '15.2', talla: '98', temperatura: '38.5', fc: '110', fr: '24', spo2: '97' },
   diagnostico: {
     principal: { cie10: 'J00', descripcion: 'Rinofaringitis aguda', tipo: 'Definitivo' },
@@ -59,7 +59,7 @@ describe('mapConsultaFrontendToBackend', () => {
   })
 
   it('usa textos por defecto cuando faltan datos', () => {
-    const minimo = mapConsultaFrontendToBackend({ usuario: 'fvasquez' }, 7)
+    const minimo = mapConsultaFrontendToBackend({ usuario: 'medico.prueba' }, 7)
     expect(minimo).toMatchObject({
       motivo: 'Sin motivo',
       diagnosticoTexto: 'Sin diagnóstico',
@@ -86,7 +86,7 @@ describe('mapConsultaBackendToFrontend', () => {
     spo2: 97,
     diagnosticoTexto: 'J00 - Rinofaringitis aguda',
     tipoDiagnostico: 'DEFINITIVO',
-    usuario: 'fvasquez',
+    usuario: 'medico.prueba',
   }
 
   it('sin respaldo JSON reconstruye la consulta desde las columnas', () => {

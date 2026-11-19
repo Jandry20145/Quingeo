@@ -24,8 +24,8 @@ class AuthControllerTest {
 
     private static final String COOKIE = "HCE_AUTH_TOKEN";
 
-    // Contraseña inicial definida en application-test.properties (HCE_DEFAULT_USER_PASSWORD).
-    private static final String LOGIN_ADMIN = "{\"username\":\"amora\",\"password\":\"test_seed_password\"}";
+    // Contraseña inicial definida en application-test.properties (HCE_ADMIN_PASSWORD).
+    private static final String LOGIN_ADMIN = "{\"username\":\"admin.prueba\",\"password\":\"test_seed_password\"}";
 
     @Autowired
     private MockMvc mockMvc;
@@ -36,7 +36,7 @@ class AuthControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(cookie().exists(COOKIE))
                 .andExpect(cookie().httpOnly(COOKIE, true))
-                .andExpect(jsonPath("$.username").value("amora"))
+                .andExpect(jsonPath("$.username").value("admin.prueba"))
                 .andExpect(jsonPath("$.cargo").value("admin"))
                 .andExpect(jsonPath("$.password").doesNotExist());
     }
@@ -44,7 +44,7 @@ class AuthControllerTest {
     @Test
     void contrasenaIncorrectaDevuelve401SinCookie() throws Exception {
         mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"amora\",\"password\":\"incorrecta\"}"))
+                        .content("{\"username\":\"admin.prueba\",\"password\":\"incorrecta\"}"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(cookie().doesNotExist(COOKIE));
     }

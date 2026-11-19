@@ -55,18 +55,18 @@ class SeguridadEndpointsTest {
 
     @Test
     void listadoDeUsuariosNoExponeElHash() throws Exception {
-        Cookie admin = new Cookie(COOKIE, jwtService.generateToken("amora"));
+        Cookie admin = new Cookie(COOKIE, jwtService.generateToken("admin.prueba"));
 
         mockMvc.perform(get("/api/admin/usuarios").cookie(admin))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("amora")))
+                .andExpect(content().string(containsString("admin.prueba")))
                 .andExpect(content().string(not(containsString("password"))))
                 .andExpect(content().string(not(containsString("$2a$"))));
     }
 
     @Test
     void usuarioNoAdminNoEntraAlPanelDeAdmin() throws Exception {
-        Cookie posgradista = new Cookie(COOKIE, jwtService.generateToken("fvasquez"));
+        Cookie posgradista = new Cookie(COOKIE, jwtService.generateToken("medico.prueba"));
 
         mockMvc.perform(get("/api/admin/usuarios").cookie(posgradista))
                 .andExpect(status().isForbidden());
@@ -75,13 +75,13 @@ class SeguridadEndpointsTest {
     @Test
     @org.springframework.transaction.annotation.Transactional // revierte el cambio: otros tests usan la clave inicial
     void reiniciarNoPisaLaContrasenaCambiada() throws Exception {
-        Usuario admin = usuarioRepository.findByUsername("amora").orElseThrow();
+        Usuario admin = usuarioRepository.findByUsername("admin.prueba").orElseThrow();
         admin.setPassword(passwordEncoder.encode("clave_cambiada_por_el_usuario"));
         usuarioRepository.save(admin);
 
         initData.run();
 
-        String hash = usuarioRepository.findByUsername("amora").orElseThrow().getPassword();
+        String hash = usuarioRepository.findByUsername("admin.prueba").orElseThrow().getPassword();
         assertThat(passwordEncoder.matches("clave_cambiada_por_el_usuario", hash)).isTrue();
     }
 }

@@ -48,10 +48,10 @@ class AuditoriaYLoginTest {
 
     @Test
     void elLoginCorrectoYElFallidoQuedanRegistrados() throws Exception {
-        mockMvc.perform(login("fvasquez", "test_seed_password")).andExpect(status().isOk());
+        mockMvc.perform(login("medico.prueba", "test_seed_password")).andExpect(status().isOk());
         mockMvc.perform(login("auditado.fallo", "incorrecta")).andExpect(status().isUnauthorized());
 
-        assertThat(registrosDe("fvasquez")).extracting(Auditoria::getAccion).contains("LOGIN");
+        assertThat(registrosDe("medico.prueba")).extracting(Auditoria::getAccion).contains("LOGIN");
         assertThat(registrosDe("auditado.fallo")).extracting(Auditoria::getAccion).containsExactly("LOGIN_FALLIDO");
     }
 
@@ -73,15 +73,15 @@ class AuditoriaYLoginTest {
             mockMvc.perform(login("otro.intruso", "clave-" + i)).andExpect(status().isUnauthorized());
         }
 
-        mockMvc.perform(login("fvasquez", "test_seed_password")).andExpect(status().isOk());
+        mockMvc.perform(login("medico.prueba", "test_seed_password")).andExpect(status().isOk());
     }
 
     @Test
     void laDescargaDeDatosQuedaRegistradaSinDatosClinicos() throws Exception {
-        mockMvc.perform(get("/api/sync/down").cookie(new Cookie(COOKIE, jwtService.generateToken("fvasquez"))))
+        mockMvc.perform(get("/api/sync/down").cookie(new Cookie(COOKIE, jwtService.generateToken("medico.prueba"))))
                 .andExpect(status().isOk());
 
-        assertThat(registrosDe("fvasquez"))
+        assertThat(registrosDe("medico.prueba"))
                 .filteredOn(a -> "DESCARGA_DATOS".equals(a.getAccion()))
                 .isNotEmpty()
                 .allSatisfy(a -> assertThat(a.getDetalle()).matches("(completa|incremental) pacientes=\\d+ consultas=\\d+"));
@@ -89,10 +89,10 @@ class AuditoriaYLoginTest {
 
     @Test
     void soloElAdministradorVeLaAuditoria() throws Exception {
-        mockMvc.perform(get("/api/admin/auditoria").cookie(new Cookie(COOKIE, jwtService.generateToken("amora"))))
+        mockMvc.perform(get("/api/admin/auditoria").cookie(new Cookie(COOKIE, jwtService.generateToken("admin.prueba"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isArray());
-        mockMvc.perform(get("/api/admin/auditoria").cookie(new Cookie(COOKIE, jwtService.generateToken("fvasquez"))))
+        mockMvc.perform(get("/api/admin/auditoria").cookie(new Cookie(COOKIE, jwtService.generateToken("medico.prueba"))))
                 .andExpect(status().isForbidden());
     }
 }

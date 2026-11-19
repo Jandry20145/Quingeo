@@ -69,8 +69,8 @@ export default function Login() {
 
   return (
     <div className="acceso">
-      <section className="acceso-marca" aria-label="HCE Quingeo">
-        <span className="wordmark">HCE Quingeo</span>
+      <section className="acceso-marca" aria-label="HCE Pediátrica">
+        <span className="wordmark">HCE Pediátrica</span>
         <div>
           <h1>Historia clínica electrónica</h1>
           <p>Pacientes y consultas en este equipo, con o sin conexión. Lo que registre se sincroniza al volver la red.</p>

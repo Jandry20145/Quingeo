@@ -90,8 +90,9 @@ hay que añadirlas antes del primer arranque.
 
 ## Usuarios y contraseñas
 
-- Los usuarios `amora` y `fvasquez` se crean en el primer arranque con la contraseña de
-  `HCE_DEFAULT_USER_PASSWORD`. Después esa variable ya no se usa para ellos.
+- El único usuario inicial es el administrador de `HCE_ADMIN_USERNAME`, que el backend crea en
+  el primer arranque con la contraseña de `HCE_ADMIN_PASSWORD`. Después esa variable ya no se
+  usa: la contraseña se cambia desde la aplicación.
 - Cada usuario cambia su contraseña desde **Cambiar contraseña** (mínimo 8 caracteres).
 - El administrador crea usuarios en **Gestión de Usuarios**.
 - Tras cinco intentos fallidos seguidos, el inicio de sesión de ese usuario desde esa
@@ -172,7 +173,7 @@ En ambos casos el backend marca la cookie de sesión como `Secure` automáticame
 |---|---|---|
 | El backend se reinicia en bucle | Falta `JWT_SECRET`, tiene menos de 32 caracteres o conserva el valor de ejemplo | Revise `.env` y `docker compose logs backend` |
 | `Migration ... failed` en el log | Una migración no pudo aplicarse | Restaure el último respaldo y avise a quien desarrolla |
-| "Credenciales incorrectas" con la clave inicial | El usuario ya existía con otra contraseña | La clave inicial solo vale al crear el usuario |
+| "Credenciales incorrectas" con la clave inicial | El administrador ya existía con otra contraseña | La clave inicial solo vale al crearlo; otro administrador puede restablecerla en **Usuarios** |
 | "Demasiados intentos fallidos" | Bloqueo por intentos | Espere 15 minutos o reinicie el backend |
 | El menú muestra "cambio(s) rechazado(s)" | El servidor rechazó un dato de ese equipo | Corrija el registro en ese equipo (por ejemplo la cédula) y sincronice |
 | Un equipo no recibe la versión nueva de la aplicación | Caché del navegador | Cierre todas las pestañas de la aplicación y vuelva a abrirla |

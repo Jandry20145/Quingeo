@@ -52,28 +52,28 @@ class ValidacionYErroresTest {
 
     @Test
     void elUsuarioPuedeCambiarSuPropiaContrasena() throws Exception {
-        mockMvc.perform(comoUsuario(post("/api/auth/password"), "fvasquez")
+        mockMvc.perform(comoUsuario(post("/api/auth/password"), "medico.prueba")
                         .content("{\"passwordActual\":\"test_seed_password\",\"passwordNueva\":\"clave-nueva-segura\"}"))
                 .andExpect(status().isOk());
 
-        String hash = usuarioRepository.findByUsername("fvasquez").orElseThrow().getPassword();
+        String hash = usuarioRepository.findByUsername("medico.prueba").orElseThrow().getPassword();
         assertThat(passwordEncoder.matches("clave-nueva-segura", hash)).isTrue();
     }
 
     @Test
     void noSeCambiaLaContrasenaSiLaActualEsIncorrecta() throws Exception {
-        mockMvc.perform(comoUsuario(post("/api/auth/password"), "fvasquez")
+        mockMvc.perform(comoUsuario(post("/api/auth/password"), "medico.prueba")
                         .content("{\"passwordActual\":\"incorrecta\",\"passwordNueva\":\"clave-nueva-segura\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("La contraseña actual no es correcta"));
 
-        String hash = usuarioRepository.findByUsername("fvasquez").orElseThrow().getPassword();
+        String hash = usuarioRepository.findByUsername("medico.prueba").orElseThrow().getPassword();
         assertThat(passwordEncoder.matches("test_seed_password", hash)).isTrue();
     }
 
     @Test
     void laContrasenaNuevaDebeTenerAlMenosOchoCaracteres() throws Exception {
-        mockMvc.perform(comoUsuario(post("/api/auth/password"), "fvasquez")
+        mockMvc.perform(comoUsuario(post("/api/auth/password"), "medico.prueba")
                         .content("{\"passwordActual\":\"test_seed_password\",\"passwordNueva\":\"corta\"}"))
                 .andExpect(status().isBadRequest());
     }
@@ -87,24 +87,24 @@ class ValidacionYErroresTest {
 
     @Test
     void elAdministradorRestableceLaContrasenaDeOtroUsuario() throws Exception {
-        mockMvc.perform(comoUsuario(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/admin/usuarios/fvasquez/password"), "amora")
+        mockMvc.perform(comoUsuario(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/admin/usuarios/medico.prueba/password"), "admin.prueba")
                         .content("{\"passwordNueva\":\"clave-restablecida-1\"}"))
                 .andExpect(status().isOk());
 
-        String hash = usuarioRepository.findByUsername("fvasquez").orElseThrow().getPassword();
+        String hash = usuarioRepository.findByUsername("medico.prueba").orElseThrow().getPassword();
         assertThat(passwordEncoder.matches("clave-restablecida-1", hash)).isTrue();
     }
 
     @Test
     void soloElAdministradorPuedeRestablecerContrasenas() throws Exception {
-        mockMvc.perform(comoUsuario(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/admin/usuarios/amora/password"), "fvasquez")
+        mockMvc.perform(comoUsuario(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/admin/usuarios/admin.prueba/password"), "medico.prueba")
                         .content("{\"passwordNueva\":\"clave-restablecida-1\"}"))
                 .andExpect(status().isForbidden());
     }
 
     @Test
     void restablecerParaUnUsuarioInexistenteDevuelve400() throws Exception {
-        mockMvc.perform(comoUsuario(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/admin/usuarios/nadie/password"), "amora")
+        mockMvc.perform(comoUsuario(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/admin/usuarios/nadie/password"), "admin.prueba")
                         .content("{\"passwordNueva\":\"clave-restablecida-1\"}"))
                 .andExpect(status().isBadRequest());
     }
@@ -113,7 +113,7 @@ class ValidacionYErroresTest {
 
     @Test
     void crearUsuarioConContrasenaCortaSeRechaza() throws Exception {
-        mockMvc.perform(comoUsuario(post("/api/admin/usuarios"), "amora")
+        mockMvc.perform(comoUsuario(post("/api/admin/usuarios"), "admin.prueba")
                         .content("{\"username\":\"nuevo\",\"password\":\"123\",\"nombres\":\"N\",\"apellidos\":\"A\",\"cargo\":\"medico\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.password").exists());
@@ -123,7 +123,7 @@ class ValidacionYErroresTest {
 
     @Test
     void crearUsuarioValidoFunciona() throws Exception {
-        mockMvc.perform(comoUsuario(post("/api/admin/usuarios"), "amora")
+        mockMvc.perform(comoUsuario(post("/api/admin/usuarios"), "admin.prueba")
                         .content("{\"username\":\"nuevo.medico\",\"password\":\"clave-inicial-1\",\"nombres\":\"Nuevo\",\"apellidos\":\"Medico\",\"cargo\":\"medico\"}"))
                 .andExpect(status().isOk());
 
@@ -132,7 +132,7 @@ class ValidacionYErroresTest {
 
     @Test
     void unaConsultaConSaturacionImposibleSeRechaza() throws Exception {
-        mockMvc.perform(comoUsuario(post("/api/consultas"), "fvasquez")
+        mockMvc.perform(comoUsuario(post("/api/consultas"), "medico.prueba")
                         .content("{\"idPaciente\":1,\"spo2\":250}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.spo2").exists());
@@ -148,14 +148,14 @@ class ValidacionYErroresTest {
 
     @Test
     void unJsonMalFormadoDevuelve400YNo500() throws Exception {
-        mockMvc.perform(comoUsuario(post("/api/consultas"), "fvasquez").content("{esto no es json"))
+        mockMvc.perform(comoUsuario(post("/api/consultas"), "medico.prueba").content("{esto no es json"))
                 .andExpect(status().isBadRequest());
     }
 
     @Test
     void unErrorInternoNoRevelaDetallesAlCliente() throws Exception {
         // El paciente no existe: el servicio lanza una excepción interna.
-        mockMvc.perform(comoUsuario(post("/api/consultas"), "fvasquez")
+        mockMvc.perform(comoUsuario(post("/api/consultas"), "medico.prueba")
                         .content("{\"idPaciente\":999999,\"motivo\":\"Control\"}"))
                 .andExpect(status().isInternalServerError())
                 .andExpect(content().string(containsString("Error interno del servidor")))
@@ -165,7 +165,7 @@ class ValidacionYErroresTest {
 
     @Test
     void unaSubidaConDatosInvalidosRespondeConElMotivo() throws Exception {
-        mockMvc.perform(comoUsuario(post("/api/sync/up"), "fvasquez")
+        mockMvc.perform(comoUsuario(post("/api/sync/up"), "medico.prueba")
                         .content("{\"type\":\"CREATE\",\"entity\":\"paciente\",\"data\":{\"cedula\":\"1710034066\",\"primerNombre\":\"Ana\",\"apellidoPaterno\":\"Prueba\"}}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value(containsString("Cédula ecuatoriana inválida")));
@@ -173,7 +173,7 @@ class ValidacionYErroresTest {
 
     @Test
     void laDescargaConUnSinceInvalidoDevuelve400() throws Exception {
-        mockMvc.perform(comoUsuario(get("/api/sync/down").param("since", "ayer"), "fvasquez"))
+        mockMvc.perform(comoUsuario(get("/api/sync/down").param("since", "ayer"), "medico.prueba"))
                 .andExpect(status().isBadRequest());
     }
 }

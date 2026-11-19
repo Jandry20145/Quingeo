@@ -29,7 +29,7 @@ if not exist ".env" (
     echo [IMPORTANTE] Se creo el archivo .env con valores de ejemplo.
     echo Abrelo y define tus propios valores antes de continuar:
     echo   - MYSQL_ROOT_PASSWORD
-    echo   - HCE_DEFAULT_USER_PASSWORD
+    echo   - HCE_ADMIN_USERNAME y HCE_ADMIN_PASSWORD
     echo   - JWT_SECRET  ^(minimo 32 caracteres aleatorios^)
     echo El sistema no arranca con los valores de ejemplo.
     echo Cuando termines, vuelve a ejecutar este script.

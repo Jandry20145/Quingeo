@@ -77,7 +77,7 @@ export default function Sidebar() {
         <button type="button" className="menu-toggle" onClick={() => setOpen(true)} aria-label="Abrir menú">
           <Menu size={22} />
         </button>
-        <NavLink to="/dashboard" className="wordmark" aria-label="HCE Quingeo, ir al panel">HCE Quingeo</NavLink>
+        <NavLink to="/dashboard" className="wordmark" aria-label="HCE Pediátrica, ir al panel">HCE Pediátrica</NavLink>
       </div>
 
       {/* OVERLAY */}
@@ -86,7 +86,7 @@ export default function Sidebar() {
       <aside className={`sidebar ${open ? "open" : ""}`}>
         <div className="sidebar-header">
           <div>
-            <NavLink to="/dashboard" className="wordmark" aria-label="HCE Quingeo, ir al panel">HCE Quingeo</NavLink>
+            <NavLink to="/dashboard" className="wordmark" aria-label="HCE Pediátrica, ir al panel">HCE Pediátrica</NavLink>
             <span className="sidebar-lugar">Historia clínica electrónica</span>
           </div>
           <button type="button" className="close-btn" onClick={() => setOpen(false)} aria-label="Cerrar menú">
