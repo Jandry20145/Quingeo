@@ -1,6 +1,6 @@
 package ec.gob.salud.hce.backend.service;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import ec.gob.salud.hce.backend.dto.ConsultaDTO;
 import ec.gob.salud.hce.backend.dto.IdMappingDTO;
 import ec.gob.salud.hce.backend.dto.PacienteRequestDTO;

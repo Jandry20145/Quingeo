@@ -72,6 +72,14 @@ export const dbHelpers = {
     },
 
     // Buscar paciente por cédula
+    // Busca por el identificador que usan las rutas: la cédula o, si el paciente no
+    // tiene cédula, su UUID local.
+    async getPaciente(identificador: string): Promise<Paciente | undefined> {
+        if (!identificador) return undefined;
+        return (await db.pacientes.where('cedula').equals(identificador).first())
+            ?? (await db.pacientes.get(identificador));
+    },
+
     async getPacienteByCedula(cedula: string): Promise<Paciente | undefined> {
         return await db.pacientes.where('cedula').equals(cedula).first();
     },

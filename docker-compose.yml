@@ -93,6 +93,30 @@ services:
       start_period: 10s
 
   # ========================================
+  # HTTPS opcional (Caddy)
+  # ========================================
+  # Uso: docker compose --profile https up -d
+  # Sirve la aplicación por HTTPS en HTTPS_PORT con un certificado propio de Caddy.
+  # Necesario para usar la app instalable y sin conexión desde otros equipos de la red.
+  https:
+    image: caddy:2.10-alpine
+    container_name: hce-https
+    profiles: [ "https" ]
+    restart: unless-stopped
+    depends_on:
+      frontend:
+        condition: service_healthy
+    environment:
+      HTTPS_HOST: ${HTTPS_HOST:-localhost}
+    ports:
+      - "${HTTPS_PORT:-8443}:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    networks:
+      - hce-network
+
+  # ========================================
   # Respaldo de la base (bajo demanda)
   # ========================================
   # Uso: docker compose run --rm backup
@@ -129,6 +153,9 @@ volumes:
   mysql-data:
     driver: local
     name: hce-mysql-data
+  caddy-data:
+    driver: local
+    name: hce-caddy-data
 
 # ========================================
 # Red interna

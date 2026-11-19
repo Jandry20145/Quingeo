@@ -7,6 +7,7 @@ carpeta raíz del proyecto, donde está `docker-compose.yml`.
 
 | Servicio | Contenedor | Puerto | Accesible desde |
 |---|---|---|---|
+| HTTPS opcional (Caddy) | `hce-https` | `HTTPS_PORT` (8443) | la red |
 | Aplicación web (nginx) | `hce-frontend` | `FRONTEND_PORT` (80) | la red |
 | API (Spring Boot) | `hce-backend` | `BACKEND_PORT` (8080) | solo el propio servidor |
 | MySQL | `hce-mysql` | `MYSQL_PORT` (3306) | solo el propio servidor |
@@ -95,8 +96,9 @@ hay que añadirlas antes del primer arranque.
 - El administrador crea usuarios en **Gestión de Usuarios**.
 - Tras cinco intentos fallidos seguidos, el inicio de sesión de ese usuario desde esa
   dirección se bloquea 15 minutos.
-- **Contraseña olvidada:** no hay recuperación automática. El administrador puede fijar una
-  nueva directamente en la base con un hash BCrypt; pida ayuda a quien desarrolla.
+- **Contraseña olvidada:** el administrador la restablece en **Usuarios**, con el botón
+  **Restablecer contraseña** de esa fila. Queda registrado en la auditoría; después, el usuario
+  debe cambiarla desde **Cambiar contraseña**.
 
 ### Cambiar `JWT_SECRET`
 
@@ -135,17 +137,34 @@ docker exec -it hce-mysql mysql -u root -p hce_prueba2 -e "SELECT fecha, usuario
 
 ## HTTPS
 
-El sistema se sirve por HTTP en el puerto 80. Para usarlo fuera de una red local de confianza
-hay que poner delante un proxy con certificado (por ejemplo Caddy, nginx o Traefik) que:
+La aplicación instalable (PWA) y su funcionamiento sin conexión requieren HTTPS en cualquier
+equipo que no sea el propio servidor (`localhost`).
 
-1. termine HTTPS y reenvíe al puerto del frontend;
-2. envíe la cabecera `X-Forwarded-Proto: https`.
+**Con el proxy incluido (red local)**
 
-Con eso el backend marca la cookie de sesión como `Secure` automáticamente. Añada la dirección
-pública (por ejemplo `https://hce.midominio.ec`) a `ALLOWED_ORIGINS`.
+```bash
+docker compose --profile https up -d
+```
 
-La aplicación instalable (PWA) y su funcionamiento sin conexión requieren HTTPS, salvo en
-`localhost`.
+Levanta Caddy en `HTTPS_PORT` (8443 por defecto) con un certificado propio para `HTTPS_HOST`.
+
+1. En `.env`, ponga en `HTTPS_HOST` el nombre o la IP con que los equipos abrirán la app
+   (por ejemplo `192.168.1.20`) y añada `https://<ese nombre>:<HTTPS_PORT>` a `ALLOWED_ORIGINS`.
+2. Reinicie: `docker compose --profile https up -d`.
+3. En cada equipo que use la app, instale como de confianza la raíz de Caddy. Se obtiene con:
+
+   ```bash
+   docker cp hce-https:/data/caddy/pki/authorities/local/root.crt ./caddy-raiz.crt
+   ```
+
+   Sin ese paso el navegador muestra un aviso de certificado no válido.
+
+**Con un dominio público**
+
+Ponga el dominio en `HTTPS_HOST`, quite la línea `tls internal` de `deploy/Caddyfile` y abra
+los puertos 80 y 443 hacia el servidor: Caddy obtiene un certificado reconocido por sí solo.
+
+En ambos casos el backend marca la cookie de sesión como `Secure` automáticamente.
 
 ## Problemas frecuentes
 

@@ -5,7 +5,7 @@ import ec.gob.salud.hce.backend.security.JwtService;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -83,6 +83,30 @@ class ValidacionYErroresTest {
         mockMvc.perform(post("/api/auth/password").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"passwordActual\":\"x\",\"passwordNueva\":\"clave-nueva-segura\"}"))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void elAdministradorRestableceLaContrasenaDeOtroUsuario() throws Exception {
+        mockMvc.perform(comoUsuario(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/admin/usuarios/fvasquez/password"), "amora")
+                        .content("{\"passwordNueva\":\"clave-restablecida-1\"}"))
+                .andExpect(status().isOk());
+
+        String hash = usuarioRepository.findByUsername("fvasquez").orElseThrow().getPassword();
+        assertThat(passwordEncoder.matches("clave-restablecida-1", hash)).isTrue();
+    }
+
+    @Test
+    void soloElAdministradorPuedeRestablecerContrasenas() throws Exception {
+        mockMvc.perform(comoUsuario(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/admin/usuarios/amora/password"), "fvasquez")
+                        .content("{\"passwordNueva\":\"clave-restablecida-1\"}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void restablecerParaUnUsuarioInexistenteDevuelve400() throws Exception {
+        mockMvc.perform(comoUsuario(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/admin/usuarios/nadie/password"), "amora")
+                        .content("{\"passwordNueva\":\"clave-restablecida-1\"}"))
+                .andExpect(status().isBadRequest());
     }
 
     // --- Validaciones ---

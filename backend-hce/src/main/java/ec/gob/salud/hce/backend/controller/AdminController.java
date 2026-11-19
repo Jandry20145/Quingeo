@@ -54,4 +54,21 @@ public class AdminController {
         auditoria.registrar("USUARIO_CREADO", "usuario=" + nuevo.getUsername() + " cargo=" + nuevo.getCargo(), httpRequest);
         return ResponseEntity.ok(Map.of("success", true, "mensaje", "Usuario creado con éxito"));
     }
+
+    /**
+     * Fija una contraseña nueva para un usuario que olvidó la suya. El usuario debería
+     * cambiarla después desde "Cambiar contraseña". Queda registrado en la auditoría.
+     */
+    @PutMapping("/usuarios/{username}/password")
+    public ResponseEntity<Map<String, Object>> restablecerPassword(@PathVariable String username,
+            @jakarta.validation.Valid @RequestBody ec.gob.salud.hce.backend.dto.RestablecerPasswordRequest request,
+            jakarta.servlet.http.HttpServletRequest httpRequest) {
+        Usuario usuario = usuarioRepository.findByUsername(username)
+                .orElseThrow(() -> new IllegalArgumentException("El usuario " + username + " no existe"));
+
+        usuario.setPassword(passwordEncoder.encode(request.getPasswordNueva()));
+        usuarioRepository.save(usuario);
+        auditoria.registrar("PASSWORD_RESTABLECIDA", "usuario=" + username, httpRequest);
+        return ResponseEntity.ok(Map.of("success", true, "mensaje", "Contraseña restablecida"));
+    }
 }

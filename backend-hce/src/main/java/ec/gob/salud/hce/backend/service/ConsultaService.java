@@ -12,8 +12,8 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 import java.time.LocalDate;
 import java.time.Period;
@@ -74,12 +74,20 @@ public class ConsultaService {
         if (dto.getJsonCompleto() != null) {
             try {
                 consulta.setDatosCompletosJson(objectMapper.writeValueAsString(dto.getJsonCompleto()));
-            } catch (JsonProcessingException e) {
+            } catch (JacksonException e) {
                 throw new RuntimeException("No se pudo serializar el detalle completo de la consulta", e);
             }
         }
 
-        Consulta consultaGuardada = consultaRepository.save(consulta);
+        // Una consulta ya existente está gestionada por JPA: basta con sincronizar los cambios.
+        // Volver a pasarla por save() (merge) rompe el borrado de su plan anterior en Hibernate 7.
+        Consulta consultaGuardada;
+        if (consulta.getIdConsulta() == null) {
+            consultaGuardada = consultaRepository.save(consulta);
+        } else {
+            consultaRepository.flush();
+            consultaGuardada = consulta;
+        }
 
         return ConsultaMapper.toDto(consultaGuardada, planMapper, estudioMapper);
     }

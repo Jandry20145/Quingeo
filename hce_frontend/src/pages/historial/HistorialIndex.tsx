@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FolderOpen, Search } from 'lucide-react';
-import { obtenerPacientes } from '../../services/dbPacienteService';
+import { idRutaPaciente, obtenerPacientes } from '../../services/dbPacienteService';
 
 export default function HistorialIndex() {
     const navigate = useNavigate();
@@ -77,11 +77,11 @@ export default function HistorialIndex() {
                                             <span className="registro-nombre">{p.apellidos || 'Sin apellido'} {p.nombres || 'Sin nombre'}</span>
                                         </div>
                                     </td>
-                                    <td data-label="Cédula"><span className="dato">{p.cedula}</span></td>
+                                    <td data-label="Cédula"><span className="dato">{p.cedula || 'Sin cédula'}</span></td>
                                     <td data-label="Consultas registradas"><span className="dato">{p.historiaClinica?.length || 0}</span></td>
                                     <td>
                                         <div className="acciones">
-                                            <button type="button" className="btn btn-light btn-sm" onClick={() => navigate(`/historial-completo/${p.cedula}`)}>
+                                            <button type="button" className="btn btn-light btn-sm" onClick={() => navigate(`/historial-completo/${idRutaPaciente(p)}`)}>
                                                 <FolderOpen size={16} aria-hidden="true" /> Ver historial
                                             </button>
                                         </div>

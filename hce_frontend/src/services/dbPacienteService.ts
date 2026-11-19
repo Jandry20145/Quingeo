@@ -144,12 +144,18 @@ export async function obtenerPacientes(): Promise<Paciente[]> {
     return dbHelpers.getAllPacientes();
 }
 
-export async function buscarPacientePorCedula(cedula: string): Promise<Paciente | undefined> {
-    return dbHelpers.getPacienteByCedula(cedula);
+/** Identificador de un paciente en las rutas: su cédula o, si no tiene, su UUID local. */
+export function idRutaPaciente(paciente: Pick<Paciente, 'cedula' | 'uuidOffline'>): string {
+    return paciente.cedula || paciente.uuidOffline || '';
+}
+
+export async function buscarPacientePorCedula(identificador: string): Promise<Paciente | undefined> {
+    return dbHelpers.getPaciente(identificador);
 }
 
 export async function registrarPaciente(paciente: Paciente): Promise<Paciente> {
-    const existente = await dbHelpers.getPacienteByCedula(paciente.cedula);
+    // Sin cédula no hay con qué comparar: dos pacientes sin documento son distintos.
+    const existente = paciente.cedula ? await dbHelpers.getPacienteByCedula(paciente.cedula) : undefined;
     if (existente) {
         throw new Error('El paciente ya está registrado');
     }
@@ -184,7 +190,7 @@ export async function registrarPaciente(paciente: Paciente): Promise<Paciente> {
 }
 
 export async function agregarConsulta(cedula: string, nuevaConsulta: any): Promise<boolean> {
-    const paciente = await dbHelpers.getPacienteByCedula(cedula);
+    const paciente = await dbHelpers.getPaciente(cedula);
     if (!paciente) return false;
 
     const historiaClinica = Array.isArray(paciente.historiaClinica) ? [...paciente.historiaClinica] : [];
@@ -210,7 +216,7 @@ export async function agregarConsulta(cedula: string, nuevaConsulta: any): Promi
 }
 
 export async function actualizarConsultaExistente(cedula: string, consultaEditada: any): Promise<boolean> {
-    const paciente = await dbHelpers.getPacienteByCedula(cedula);
+    const paciente = await dbHelpers.getPaciente(cedula);
     if (!paciente || !Array.isArray(paciente.historiaClinica)) return false;
 
     const index = paciente.historiaClinica.findIndex((consulta: any) => consulta.id === consultaEditada.id);

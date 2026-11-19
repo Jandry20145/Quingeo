@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { db, dbHelpers } from '../db/db'
 import type { Paciente } from '../models/Paciente'
-import { actualizarConsultaExistente, actualizarPaciente, agregarConsulta } from './dbPacienteService'
+import { actualizarConsultaExistente, actualizarPaciente, agregarConsulta, buscarPacientePorCedula, idRutaPaciente } from './dbPacienteService'
 import { syncService } from './syncService'
 
 type Respuesta = { status: number; body?: unknown }
@@ -186,6 +186,22 @@ describe('cambios rechazados', () => {
     expect(pendientes).toHaveLength(1)
     expect(pendientes[0]).toMatchObject({ entity: 'paciente', type: 'CREATE' })
     expect(pendientes[0].data.cedula).toBe('1710034065')
+  })
+})
+
+describe('pacientes sin cédula', () => {
+  it('se abren y reciben consultas por su identificador local', async () => {
+    await dbHelpers.savePaciente(pacienteLocal({ cedula: '' }))
+    const id = idRutaPaciente(await db.pacientes.get(UUID_PACIENTE) as Paciente)
+    expect(id).toBe(UUID_PACIENTE)
+
+    expect((await buscarPacientePorCedula(id))?.uuidOffline).toBe(UUID_PACIENTE)
+    expect(await agregarConsulta(id, consultaLocal())).toBe(true)
+    expect((await db.pacientes.get(UUID_PACIENTE))?.historiaClinica).toHaveLength(1)
+  })
+
+  it('con cédula, la ruta sigue usando la cédula', () => {
+    expect(idRutaPaciente({ cedula: '1710034065', uuidOffline: UUID_PACIENTE })).toBe('1710034065')
   })
 })
 

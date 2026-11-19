@@ -24,7 +24,7 @@ const ReporteHCEWrapper = () => {
   useEffect(() => {
     const cargar = async () => {
       const lista = await obtenerPacientes();
-      const encontrado = lista.find((p: any) => String(p.cedula) === String(cedula));
+      const encontrado = lista.find((p: any) => (p.cedula && String(p.cedula) === String(cedula)) || p.uuidOffline === cedula);
       setPaciente(encontrado);
     };
     cargar();

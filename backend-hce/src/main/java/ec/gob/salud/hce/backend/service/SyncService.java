@@ -69,7 +69,7 @@ public class SyncService {
     private ConsultaService consultaService;
 
     @Autowired
-    private com.fasterxml.jackson.databind.ObjectMapper objectMapper;
+    private tools.jackson.databind.ObjectMapper objectMapper;
 
     @Autowired
     private jakarta.validation.Validator validator;

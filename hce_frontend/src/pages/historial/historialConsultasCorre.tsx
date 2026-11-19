@@ -92,7 +92,7 @@ export default function HistorialConsultas() {
     useEffect(() => {
         const cargarPaciente = async () => {
             const lista = await obtenerPacientes();
-            const encontrado = lista.find((p: Paciente) => String(p.cedula) === String(cedula));
+            const encontrado = lista.find((p: Paciente) => (p.cedula && String(p.cedula) === String(cedula)) || p.uuidOffline === cedula);
             if (encontrado) {
                 setPacienteActual(encontrado);
                 const historia = encontrado.historiaClinica || [];

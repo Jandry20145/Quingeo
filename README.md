@@ -6,7 +6,7 @@ pacientes y consultas en el navegador y los datos se sincronizan con el servidor
 | Parte | Tecnología | Carpeta |
 |---|---|---|
 | Aplicación web (PWA) | React 19, TypeScript, Vite, Dexie (IndexedDB) | `hce_frontend/` |
-| API | Java 21, Spring Boot 3, Spring Security, Flyway | `backend-hce/` |
+| API | Java 21, Spring Boot 4, Spring Security, Flyway | `backend-hce/` |
 | Base de datos | MySQL 8 | migraciones en `backend-hce/src/main/resources/db/migration/` |
 | Despliegue | Docker Compose, nginx | `docker-compose.yml` |
 
@@ -85,12 +85,6 @@ El modelo está descrito en [docs/MAPEO_BD_ER.md](docs/MAPEO_BD_ER.md).
 
 ## Limitaciones conocidas
 
-- **Pacientes sin cédula:** se guardan y sincronizan, pero las pantallas de consulta e
-  historial los abren por cédula, así que hoy no se pueden abrir desde la lista.
-- **Reporte PDF del servidor** (`/api/reportes/historia/{cedula}`): las plantillas están
-  vacías y el endpoint responde con error. La aplicación genera sus reportes en el navegador.
-- **Endpoints por sección** (`/api/signos-vitales`, `/api/alergias`, etc.): existen en el
-  backend pero la aplicación no los usa; los datos clínicos viajan dentro de cada consulta.
 - **Tipos:** quedan usos de `any` en las pantallas clínicas (avisos de ESLint).
 
 Los documentos de etapas anteriores del proyecto están en `docs/historico/`.

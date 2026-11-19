@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 
 import { useNavigate } from "react-router-dom";
 import { CloudCheck, CloudUpload, FileText, History, Pencil, Plus, Search, X } from "lucide-react";
-import { obtenerPacientes } from "../../services/dbPacienteService";
+import { idRutaPaciente, obtenerPacientes } from "../../services/dbPacienteService";
 import type { Paciente } from "../../models/Paciente";
 
 export default function ConsultaPacientes() {
@@ -81,7 +81,7 @@ export default function ConsultaPacientes() {
                         </div>
                       </div>
                     </td>
-                    <td data-label="Cédula"><span className="dato">{p.cedula || '—'}</span></td>
+                    <td data-label="Cédula"><span className="dato">{p.cedula || 'Sin cédula'}</span></td>
                     <td data-label="Nacimiento"><span className="dato">{p.fechaNacimiento}</span></td>
                     <td>
                       {p.idPaciente ? (
@@ -96,7 +96,7 @@ export default function ConsultaPacientes() {
                           type="button"
                           className="btn btn-light btn-sm"
                           title="Nueva consulta"
-                          onClick={() => navigate(`/historial/${p.cedula}`)}
+                          onClick={() => navigate(`/historial/${idRutaPaciente(p)}`)}
                         >
                           <Plus size={16} aria-hidden="true" /> Nueva consulta
                         </button>
@@ -114,7 +114,7 @@ export default function ConsultaPacientes() {
                           className="btn btn-light btn-sm"
                           title="Ver reporte completo"
                           aria-label={`Ver reporte completo de ${p.nombres}`}
-                          onClick={() => navigate(`/reporte-hce/${p.cedula}`)}
+                          onClick={() => navigate(`/reporte-hce/${idRutaPaciente(p)}`)}
                         >
                           <FileText size={16} aria-hidden="true" />
                         </button>
@@ -174,7 +174,7 @@ export default function ConsultaPacientes() {
                           <button
                             type="button"
                             className="btn btn-light btn-sm"
-                            onClick={() => navigate(`/historial/${pacienteConsultas.cedula}`, { state: { consultaAEditar: c } })}
+                            onClick={() => navigate(`/historial/${idRutaPaciente(pacienteConsultas)}`, { state: { consultaAEditar: c } })}
                           >
                             <Pencil size={16} aria-hidden="true" /> Editar
                           </button>
