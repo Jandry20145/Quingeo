@@ -136,7 +136,7 @@ export default function ActualizarPaciente() {
 
   const campo = (id: keyof Formulario, etiqueta: string, tipo = 'text', extra: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
     <div className="col-md-6">
-      <label htmlFor={id} className="form-label small fw-bold">{etiqueta}</label>
+      <label htmlFor={id} className="form-label">{etiqueta}</label>
       <input id={id} type={tipo} className={`form-control ${errores[id] ? 'is-invalid' : ''}`}
         value={form[id]} onChange={cambiar(id)} {...extra} />
       {errores[id] && <div className="invalid-feedback">{errores[id]}</div>}
@@ -144,18 +144,20 @@ export default function ActualizarPaciente() {
   );
 
   return (
-    <div className="container" style={{ maxWidth: 860 }}>
-      <h4 className="fw-bold text-primary mb-1">Editar paciente</h4>
-      <p className="text-muted small mb-4">
-        Los cambios se guardan en este equipo y se envían al servidor al sincronizar.
-      </p>
+    <div className="pantalla-media">
+      <header className="page-header">
+        <div>
+          <h1>Editar paciente</h1>
+          <p>Los cambios se guardan en este equipo y se envían al servidor al sincronizar.</p>
+        </div>
+      </header>
 
       <form onSubmit={guardar} noValidate>
-        <div className="card border-0 shadow-sm p-4 mb-3">
-          <h6 className="fw-bold mb-3">Identificación</h6>
+        <div className="card p-4 mb-3">
+          <h2 className="h5 mb-3">Identificación</h2>
           <div className="row g-3">
             <div className="col-md-6">
-              <label htmlFor="tipoIdentificacion" className="form-label small fw-bold">Tipo de identificación</label>
+              <label htmlFor="tipoIdentificacion" className="form-label">Tipo de identificación</label>
               <select id="tipoIdentificacion" className="form-select" value={form.tipoIdentificacion} onChange={cambiar('tipoIdentificacion')}>
                 <option value="CEDULA">Cédula ecuatoriana</option>
                 <option value="EXTRANJERO">Documento extranjero</option>
@@ -168,7 +170,7 @@ export default function ActualizarPaciente() {
             {campo('apellidoMaterno', 'Apellido materno', 'text', { maxLength: 60 })}
             {campo('fechaNacimiento', 'Fecha de nacimiento', 'date')}
             <div className="col-md-3">
-              <label htmlFor="sexo" className="form-label small fw-bold">Sexo</label>
+              <label htmlFor="sexo" className="form-label">Sexo</label>
               <select id="sexo" className="form-select" value={form.sexo} onChange={cambiar('sexo')}>
                 <option value="">Sin especificar</option>
                 <option value="Masculino">Masculino</option>
@@ -176,7 +178,7 @@ export default function ActualizarPaciente() {
               </select>
             </div>
             <div className="col-md-3">
-              <label htmlFor="tipoSangre" className="form-label small fw-bold">Tipo de sangre</label>
+              <label htmlFor="tipoSangre" className="form-label">Tipo de sangre</label>
               <select id="tipoSangre" className="form-select" value={form.tipoSangre} onChange={cambiar('tipoSangre')}>
                 <option value="">Sin especificar</option>
                 {TIPOS_SANGRE.map(t => <option key={t} value={t}>{t}</option>)}
@@ -185,12 +187,12 @@ export default function ActualizarPaciente() {
           </div>
         </div>
 
-        <div className="card border-0 shadow-sm p-4 mb-3">
-          <h6 className="fw-bold mb-3">Responsable</h6>
+        <div className="card p-4 mb-3">
+          <h2 className="h5 mb-3">Responsable</h2>
           <div className="row g-3">
             {campo('nombreResponsable', 'Nombre completo del responsable')}
             <div className="col-md-6">
-              <label htmlFor="parentesco" className="form-label small fw-bold">Parentesco</label>
+              <label htmlFor="parentesco" className="form-label">Parentesco</label>
               <select id="parentesco" className="form-select" value={form.parentesco} onChange={cambiar('parentesco')}>
                 <option value="">Sin especificar</option>
                 {PARENTESCOS.map(p => <option key={p} value={p}>{p}</option>)}
@@ -204,8 +206,8 @@ export default function ActualizarPaciente() {
         {errorGeneral && <div className="alert alert-danger py-2 small" role="alert">{errorGeneral}</div>}
 
         <div className="d-flex gap-2 justify-content-end">
-          <button type="button" className="btn btn-outline-secondary" onClick={() => navigate('/pacientes/consulta')}>Cancelar</button>
-          <button type="submit" className="btn btn-primary fw-bold" disabled={guardando}>
+          <button type="button" className="btn btn-light" onClick={() => navigate('/pacientes/consulta')}>Cancelar</button>
+          <button type="submit" className="btn btn-primary" disabled={guardando}>
             {guardando ? 'Guardando…' : 'Guardar cambios'}
           </button>
         </div>

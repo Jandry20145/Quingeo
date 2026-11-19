@@ -238,8 +238,8 @@ export const TabDiagnostico: FC<Props> = ({
             <div className="col-md-3">
               <label className="small fw-bold text-uppercase text-primary mb-2">Tipo</label>
               <select className="form-select fw-bold" value={diagnosticoPrincipal.tipo} onChange={(e) => setDiagnosticoPrincipal({ ...diagnosticoPrincipal, tipo: e.target.value })}>
-                <option value="Presuntivo">PRESUNTIVO</option>
-                <option value="Definitivo">DEFINITIVO</option>
+                <option value="Presuntivo">Presuntivo</option>
+                <option value="Definitivo">Definitivo</option>
               </select>
             </div>
           </div>
@@ -328,7 +328,7 @@ export const TabDiagnostico: FC<Props> = ({
         <h6 className="text-primary fw-bold border-bottom pb-2">C. Plan Terapéutico</h6>
 
         <label className="small fw-bold mt-2">Manejo Farmacológico</label>
-        <textarea className="form-control form-control-sm mb-2" rows={2} value={planFarmacologico.esquema} onChange={(e) => setPlanFarmacologico({ ...planFarmacologico, esquema: e.target.value })} placeholder="Medicación detallada: fármaco, dosis, frecuencia, duración..." />
+        <textarea className="form-control form-control-sm mb-2" rows={2} value={planFarmacologico.esquema} onChange={(e) => setPlanFarmacologico({ ...planFarmacologico, esquema: e.target.value })} placeholder="Medicación detallada: fármaco, dosis, frecuencia, duración…" />
 
         <div className="row g-2 mb-3">
           <div className="col-6">
@@ -390,9 +390,9 @@ export const TabDiagnostico: FC<Props> = ({
           <div className="col-md-4">
             <label className="small fw-bold text-primary text-uppercase">Pronóstico del Paciente</label>
             <select className="form-select border-primary fw-bold text-primary" value={pronostico} onChange={(e) => setPronostico(e.target.value)}>
-              <option value="Bueno">BUENO</option>
-              <option value="Reservado">RESERVADO</option>
-              <option value="Malo">MALO</option>
+              <option value="Bueno">Bueno</option>
+              <option value="Reservado">Reservado</option>
+              <option value="Malo">Malo</option>
             </select>
           </div>
 
@@ -403,7 +403,7 @@ export const TabDiagnostico: FC<Props> = ({
 
           <div className="col-md-4 text-end">
             <button type="button" className="btn btn-primary btn-lg w-100 fw-bold shadow-sm" onClick={handleGuardar}>
-              <i className="bi bi-cloud-check-fill me-2"></i> FINALIZAR Y GUARDAR CONSULTA
+              <i className="bi bi-cloud-check-fill me-2"></i> Finalizar y guardar consulta
             </button>
           </div>
         </div>

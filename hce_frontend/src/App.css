@@ -84,5 +84,5 @@
 .main-content {
   flex-grow: 1;
   min-width: 0; /* Evita que el contenido empuje al menú */
-  background-color: #f4f7f6;
+  background-color: var(--color-paper);
 }

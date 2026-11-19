@@ -57,24 +57,28 @@ export default function CambiarPassword() {
   };
 
   return (
-    <div className="container" style={{ maxWidth: 480 }}>
-      <h4 className="fw-bold text-primary mb-1">Cambiar contraseña</h4>
-      <p className="text-muted small mb-4">Necesita conexión con el servidor para cambiarla.</p>
+    <div className="pantalla-estrecha">
+      <header className="page-header">
+        <div>
+          <h1>Cambiar contraseña</h1>
+          <p>Necesita conexión con el servidor para cambiarla.</p>
+        </div>
+      </header>
 
-      <form onSubmit={enviar} className="card border-0 shadow-sm p-4">
+      <form onSubmit={enviar} className="card p-4">
         <div className="mb-3">
-          <label htmlFor="password-actual" className="form-label small fw-bold text-secondary">Contraseña actual</label>
+          <label htmlFor="password-actual" className="form-label">Contraseña actual</label>
           <input id="password-actual" type="password" className="form-control" autoComplete="current-password"
             value={actual} onChange={e => setActual(e.target.value)} required />
         </div>
         <div className="mb-3">
-          <label htmlFor="password-nueva" className="form-label small fw-bold text-secondary">Contraseña nueva</label>
+          <label htmlFor="password-nueva" className="form-label">Contraseña nueva</label>
           <input id="password-nueva" type="password" className="form-control" autoComplete="new-password"
             value={nueva} onChange={e => setNueva(e.target.value)} required minLength={MINIMO} />
           <div className="form-text">Mínimo {MINIMO} caracteres.</div>
         </div>
         <div className="mb-4">
-          <label htmlFor="password-repetida" className="form-label small fw-bold text-secondary">Repita la contraseña nueva</label>
+          <label htmlFor="password-repetida" className="form-label">Repita la contraseña nueva</label>
           <input id="password-repetida" type="password" className="form-control" autoComplete="new-password"
             value={repetida} onChange={e => setRepetida(e.target.value)} required />
         </div>
@@ -82,7 +86,7 @@ export default function CambiarPassword() {
         {error && <div className="alert alert-danger py-2 small" role="alert">{error}</div>}
         {exito && <div className="alert alert-success py-2 small" role="status">Contraseña actualizada.</div>}
 
-        <button type="submit" className="btn btn-primary fw-bold" disabled={enviando}>
+        <button type="submit" className="btn btn-primary" disabled={enviando}>
           {enviando ? 'Guardando…' : 'Guardar contraseña'}
         </button>
       </form>

@@ -69,37 +69,42 @@ export default function AdminUsuarios() {
   };
 
   return (
-    <div className="container py-4">
-      <div className="d-flex justify-content-between align-items-center mb-4">
-        <h2 className="fw-bold text-primary">Gestión de Usuarios</h2>
-        <button className="btn btn-outline-primary btn-sm" onClick={cargarUsuarios}>
-          Actualizar Lista
-        </button>
-      </div>
+    <div>
+      <header className="page-header">
+        <div>
+          <h1>Gestión de usuarios</h1>
+          <p>Personal con acceso al sistema.</p>
+        </div>
+        <div className="page-header-actions">
+          <button type="button" className="btn btn-light" onClick={cargarUsuarios}>
+            Actualizar lista
+          </button>
+        </div>
+      </header>
 
       <div className="row">
-        <div className="col-md-4">
-          <div className="card shadow-sm border-0 p-4 mb-4">
-            <h5 className="fw-bold mb-3">Nuevo Usuario</h5>
+        <div className="col-lg-4">
+          <div className="card p-4 mb-4">
+            <h2 className="h5 mb-3">Nuevo usuario</h2>
             <form onSubmit={handleSubmit}>
               <div className="mb-3">
-                <label className="form-label small fw-bold">Usuario</label>
+                <label className="form-label">Usuario</label>
                 <input type="text" className="form-control" value={nuevoUsuario.username} onChange={e => setNuevoUsuario({...nuevoUsuario, username: e.target.value})} required />
               </div>
               <div className="mb-3">
-                <label className="form-label small fw-bold">Contraseña</label>
+                <label className="form-label">Contraseña</label>
                 <input type="password" className="form-control" value={nuevoUsuario.password} onChange={e => setNuevoUsuario({...nuevoUsuario, password: e.target.value})} required />
               </div>
               <div className="mb-3">
-                <label className="form-label small fw-bold">Nombres</label>
+                <label className="form-label">Nombres</label>
                 <input type="text" className="form-control" value={nuevoUsuario.nombres} onChange={e => setNuevoUsuario({...nuevoUsuario, nombres: e.target.value})} required />
               </div>
               <div className="mb-3">
-                <label className="form-label small fw-bold">Apellidos</label>
+                <label className="form-label">Apellidos</label>
                 <input type="text" className="form-control" value={nuevoUsuario.apellidos} onChange={e => setNuevoUsuario({...nuevoUsuario, apellidos: e.target.value})} required />
               </div>
               <div className="mb-3">
-                <label className="form-label small fw-bold">Cargo</label>
+                <label className="form-label">Cargo</label>
                 <select className="form-select" value={nuevoUsuario.cargo} onChange={e => setNuevoUsuario({...nuevoUsuario, cargo: e.target.value})}>
                   <option value="admin">Administrador</option>
                   <option value="medico">Médico</option>
@@ -107,32 +112,32 @@ export default function AdminUsuarios() {
                 </select>
               </div>
               {error && <div className="alert alert-danger py-2 small">{error}</div>}
-              <button type="submit" className="btn btn-primary w-100 fw-bold">CREAR USUARIO</button>
+              <button type="submit" className="btn btn-primary w-100">Crear usuario</button>
             </form>
           </div>
         </div>
 
-        <div className="col-md-8">
-          <div className="card shadow-sm border-0">
+        <div className="col-lg-8">
+          <div className="registro">
             <div className="table-responsive">
               <table className="table table-hover mb-0">
-                <thead className="bg-light">
+                <thead>
                   <tr>
-                    <th className="px-4 py-3 small fw-bold">Usuario</th>
-                    <th className="py-3 small fw-bold">Nombre Completo</th>
-                    <th className="py-3 small fw-bold">Cargo</th>
-                    <th className="py-3 small fw-bold">ID</th>
+                    <th scope="col">Usuario</th>
+                    <th scope="col">Nombre completo</th>
+                    <th scope="col">Cargo</th>
+                    <th scope="col">ID</th>
                   </tr>
                 </thead>
                 <tbody>
                   {cargando ? (
-                    <tr><td colSpan={4} className="text-center py-4">Cargando...</td></tr>
+                    <tr><td colSpan={4} className="text-center py-4 text-muted">Cargando…</td></tr>
                   ) : usuarios.map(u => (
                     <tr key={u.idPersonal}>
-                      <td className="px-4 py-3 fw-bold">{u.username}</td>
-                      <td className="py-3">{u.nombres} {u.apellidos}</td>
-                      <td className="py-3 text-capitalize"><span className={`badge ${u.cargo === 'admin' ? 'bg-danger' : 'bg-success'}`}>{u.cargo}</span></td>
-                      <td className="py-3 text-muted">{u.idPersonal}</td>
+                      <td><span className="dato registro-nombre">{u.username}</span></td>
+                      <td data-label="Nombre">{u.nombres} {u.apellidos}</td>
+                      <td data-label="Cargo" className="text-capitalize"><span className={`badge ${u.cargo === 'admin' ? 'bg-primary' : 'bg-light'}`}>{u.cargo}</span></td>
+                      <td data-label="ID"><span className="dato text-muted">{u.idPersonal}</span></td>
                     </tr>
                   ))}
                 </tbody>

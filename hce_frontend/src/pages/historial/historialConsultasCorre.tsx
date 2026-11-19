@@ -217,26 +217,21 @@ export default function HistorialConsultas() {
     };
 
     return (
-        <div className="container-fluid p-0 bg-light" style={{ height: '100vh', overflowY: 'auto' }}>
-            <div className="bg-white text-dark p-2 border-bottom shadow-sm d-flex justify-content-between align-items-center sticky-top" style={{ zIndex: 1050 }}>
-                <div className="d-flex align-items-center px-2">
-                    <div className="bg-primary bg-opacity-10 rounded-circle me-3 d-flex align-items-center justify-content-center" style={{ width: '40px', height: '40px' }}>
-                        <i className="bi bi-clipboard2-pulse-fill text-primary fs-5"></i>
-                    </div>
-                    <div>
-                        <h5 className="m-0 fw-bold text-dark">Historia Clínica</h5>
-                        <small className="text-muted">Nueva Consulta - {pacienteActual?.nombres} {pacienteActual?.apellidos} {edadFormateada ? `(${edadFormateada})` : ''}</small>
-                    </div>
+        <div className="consulta">
+            <header className="consulta-barra">
+                <div className="min-w-0">
+                    <h1 className="h4 m-0">Historia clínica</h1>
+                    <p className="m-0 text-muted">Nueva consulta: {pacienteActual?.nombres} {pacienteActual?.apellidos} {edadFormateada ? `(${edadFormateada})` : ''}</p>
                 </div>
-                <div className="d-flex gap-2 pe-2">
-                    <button className="btn btn-outline-secondary px-3 fw-bold btn-sm" onClick={() => navigate(-1)}>
-                        <i className="bi bi-x-lg me-2"></i>CANCELAR
+                <div className="page-header-actions">
+                    <button type="button" className="btn btn-light" onClick={() => navigate(-1)}>
+                        <i className="bi bi-x-lg" aria-hidden="true"></i>Cancelar
                     </button>
-                    <button className="btn btn-primary px-3 fw-bold shadow-sm btn-sm" onClick={handleGuardar} id="btn-guardar-todo">
-                        <i className="bi bi-check2-all me-2"></i>GUARDAR TODO
+                    <button type="button" className="btn btn-primary" onClick={handleGuardar} id="btn-guardar-todo">
+                        <i className="bi bi-check2-all" aria-hidden="true"></i>Guardar todo
                     </button>
                 </div>
-            </div>
+            </header>
 
             <AlertaAlergia tiene={alergias.tiene} descripcion={alergias.descripcion} />
 

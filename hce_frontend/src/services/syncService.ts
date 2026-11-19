@@ -90,7 +90,7 @@ class SyncService {
         try {
             this.syncInProgress = true;
             await this.notifyListeners();
-            this.showToast('📥 Descargando datos del servidor...', 'info');
+            this.showToast('Descargando datos del servidor…', 'info');
 
             // Descarga incremental solo si ya hay datos locales sobre los que aplicarla.
             const desde = (await db.pacientes.count()) > 0
@@ -130,10 +130,10 @@ class SyncService {
                 await dbHelpers.setMetadata('serverSyncTime', data.serverTime);
             }
             await dbHelpers.setMetadata('lastSyncTimestamp', Date.now());
-            this.showToast('✅ Datos actualizados', 'success');
+            this.showToast('Datos actualizados', 'success');
         } catch (error) {
             console.error('[SyncService] Error sync down:', error);
-            this.showToast('❌ Error al descargar datos', 'error');
+            this.showToast('No se pudieron descargar los datos', 'error');
         } finally {
             this.syncInProgress = false;
             await this.notifyListeners();
@@ -298,14 +298,14 @@ class SyncService {
             await dbHelpers.clearSyncedItems();
 
             if (rechazados > 0) {
-                this.showToast(`⚠️ ${rechazados} cambio(s) fueron rechazados por el servidor y necesitan revisión`, 'error');
+                this.showToast(`${rechazados} cambio(s) fueron rechazados por el servidor y necesitan revisión`, 'error');
             }
             if (detenido) {
-                this.showToast('❌ No se pudo completar la sincronizacion; se reintentará automáticamente', 'warning');
+                this.showToast('No se pudo completar la sincronización; se reintentará automáticamente', 'warning');
             }
         } catch (error) {
             console.error('[SyncService] Error en sync up:', error);
-            this.showToast('❌ No se pudo completar la sincronizacion pendiente', 'error');
+            this.showToast('No se pudo completar la sincronización pendiente', 'error');
         } finally {
             this.syncInProgress = false;
             await this.notifyListeners();

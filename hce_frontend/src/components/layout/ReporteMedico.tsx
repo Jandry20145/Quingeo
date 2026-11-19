@@ -31,7 +31,7 @@ export default function ReporteMedico({ paciente, consulta, nombreDoctor, onClos
           
           {/* HEADER (Botones, no sale en impresión) */}
           <div className="modal-header d-print-none bg-primary text-white">
-            <h5 className="modal-title"><i className="bi bi-file-earmark-medical me-2"></i>Vista Previa de Reporte</h5>
+            <h5 className="modal-title"><span className="bi bi-file-earmark-medical me-2" aria-hidden="true"></span>Vista previa de reporte</h5>
             <div>
                 <button className="btn btn-light btn-sm me-2 fw-bold" onClick={handlePrint}>
                     <i className="bi bi-printer me-2"></i> Imprimir / Guardar PDF

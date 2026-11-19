@@ -55,7 +55,7 @@ export default function AppRouter() {
           <Route path="/historial-clinico" element={<HistorialIndex />} />
           <Route path="/historial-completo/:cedula" element={<VerHistorialCompleto />} />
 
-          {/* ✅ VISTA PREVIA REPORTE HCE (SOLO LECTURA) */}
+          {/* Vista previa del reporte HCE (solo lectura) */}
           <Route path="/reporte-hce/:cedula" element={<ReporteHCEWrapper />} />
 
           <Route path="/historial-usuarios" element={<HistorialUsuarios />} />
