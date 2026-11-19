@@ -16,8 +16,18 @@ public class SyncController {
     private final SyncService syncService;
 
     @GetMapping("/down")
-    public ResponseEntity<SyncDownResponseDTO> descargarDatos() {
-        return ResponseEntity.ok(syncService.obtenerDatosParaDescargaInicial());
+    public ResponseEntity<SyncDownResponseDTO> descargarDatos(
+            @org.springframework.web.bind.annotation.RequestParam(name = "since", required = false) String since) {
+        java.time.LocalDateTime desde = null;
+        if (since != null && !since.isBlank()) {
+            try {
+                // Un minuto de solape: repetir algo ya recibido es inofensivo, perderlo no.
+                desde = java.time.LocalDateTime.parse(since).minusMinutes(1);
+            } catch (java.time.format.DateTimeParseException e) {
+                throw new IllegalArgumentException("Parámetro since inválido: " + since);
+            }
+        }
+        return ResponseEntity.ok(syncService.obtenerDatosParaDescarga(desde));
     }
 
     @org.springframework.web.bind.annotation.PostMapping("/up")

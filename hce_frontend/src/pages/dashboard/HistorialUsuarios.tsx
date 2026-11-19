@@ -1,30 +1,40 @@
 import { useState, useEffect } from "react";
-import { obtenerLogs } from "../../services/logStorage";
+import { API_BASE_URL, getUsuarioActual, handleUnauthorized, nombreVisible } from "../../services/authSession";
+
+interface Actividad {
+  id: number;
+  usuarioNombre: string;
+  accion: string;
+  pacienteNombre: string;
+  fechaHora: string;
+}
 
 export default function HistorialUsuarios() {
-  const [logs, setLogs] = useState<any[]>([]);
-  const [nombreUsuario, setNombreUsuario] = useState('Cargando...');
-  const [inicial, setInicial] = useState('U');
+  const [logs, setLogs] = useState<Actividad[]>([]);
+  const [aviso, setAviso] = useState('');
+  const nombreUsuario = nombreVisible(getUsuarioActual());
+  const inicial = nombreUsuario.charAt(0).toUpperCase() || "U";
 
   useEffect(() => {
-    // 1. CARGA DE DATOS DE LOGS
-    const data = obtenerLogs();
-    setLogs(Array.isArray(data) ? data : []);
-
-    // 2. RECUPERAR USUARIO DEL LOGIN (LOCALSTORAGE)
-    const storedUser = localStorage.getItem('usuarioLogueado');
-    if (storedUser) {
-      const userData = JSON.parse(storedUser);
-      const nombreCompleto = userData.nombres && userData.apellidos 
-        ? `${userData.nombres} ${userData.apellidos}` 
-        : (userData.nombre || "Usuario");
-      
-      setNombreUsuario(nombreCompleto);
-      setInicial(nombreCompleto.charAt(0).toUpperCase() || "U");
-    }
+    let activo = true;
+    // La actividad se lee del servidor: es la misma para todos los equipos.
+    fetch(`${API_BASE_URL}/auth/historial`, { credentials: 'include' })
+      .then(async response => {
+        if (response.status === 401 || response.status === 403) {
+          handleUnauthorized();
+          return;
+        }
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const data = await response.json();
+        if (activo) setLogs(Array.isArray(data) ? data : []);
+      })
+      .catch(() => {
+        if (activo) setAviso('No se pudo consultar la actividad. Se necesita conexión con el servidor.');
+      });
+    return () => { activo = false; };
   }, []);
 
-  const formatearFecha = (fecha: any) => {
+  const formatearFecha = (fecha?: string) => {
     if (!fecha) return "—";
     try {
       return new Date(fecha).toLocaleString();
@@ -77,20 +87,20 @@ export default function HistorialUsuarios() {
                   <tr>
                     <td colSpan={4} className="py-5 text-center text-muted">
                       <i className="bi bi-info-circle d-block mb-2 fs-3"></i>
-                      No hay actividad registrada
+                      {aviso || 'No hay actividad registrada'}
                     </td>
                   </tr>
                 ) : (
-                  logs.map((log, i) => (
-                    <tr key={i}>
-                      <td className="ps-4 fw-bold text-dark">{log?.usuario || "Desconocido"}</td>
+                  logs.map(log => (
+                    <tr key={log.id}>
+                      <td className="ps-4 fw-bold text-dark">{log.usuarioNombre || "Desconocido"}</td>
                       <td>
                         <span className="badge bg-light text-primary border px-2 py-1">
-                          {log?.accion || "—"}
+                          {log.accion || "—"}
                         </span>
                       </td>
-                      <td>{log?.paciente || "—"}</td>
-                      <td className="pe-4 text-muted">{formatearFecha(log?.fecha)}</td>
+                      <td>{log.pacienteNombre || "—"}</td>
+                      <td className="pe-4 text-muted">{formatearFecha(log.fechaHora)}</td>
                     </tr>
                   ))
                 )}

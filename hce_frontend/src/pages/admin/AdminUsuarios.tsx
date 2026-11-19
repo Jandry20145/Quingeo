@@ -57,7 +57,7 @@ export default function AdminUsuarios() {
 
       if (!response.ok) {
         const data = await response.json();
-        throw new Error(data.error || 'Error al crear usuario');
+        throw new Error(data.error || data.message || 'Error al crear usuario');
       }
 
       alert('Usuario creado con éxito');

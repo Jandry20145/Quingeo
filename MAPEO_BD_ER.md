@@ -2,11 +2,7 @@
 
 Fuente revisada:
 
-- `Dump20260127.sql`
-- `db/patches/001-fix-azuay-parroquias.sql`
-- `db/patches/002-referencia-medica.sql`
-- `db/patches/003-agregar-enfermedades-cie10.sql`
-- `db/patches/004-anio-escolar.sql`
+- `backend-hce/src/main/resources/db/migration/V1__esquema_base.sql` (incluye los antiguos parches 001-004)
 - Entidades JPA en `backend-hce/src/main/java/ec/gob/salud/hce/backend/entity`
 
 ## Observaciones Importantes

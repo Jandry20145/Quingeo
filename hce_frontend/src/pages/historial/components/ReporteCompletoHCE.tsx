@@ -67,7 +67,7 @@ export const ReporteCompletoHCE = ({ paciente }: any) => {
                         <div className="row g-2">
                             <div className="col-12"><strong>Enfermedades Crónicas:</strong> {
                                 Object.entries(ultimaConsulta.antecedentes?.personales?.enfermedadesCronicas || {})
-                                    .filter(([_, v]) => v).map(([k]) => k).join(", ") || "Ninguna"
+                                    .filter(([, v]) => v).map(([k]) => k).join(", ") || "Ninguna"
                             }</div>
                             <div className="col-12 text-danger fw-bold"><strong>Alergias:</strong> {
                                 ultimaConsulta.antecedentes?.personales?.alergias?.tiene
