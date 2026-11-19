@@ -11,11 +11,11 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'robots.txt'],
       manifest: {
-        name: 'HCE - Historia Clínica Electrónica',
-        short_name: 'HCE',
+        name: 'HCE Pediátrica · Historia clínica electrónica',
+        short_name: 'HCE Pediátrica',
         description: 'Sistema de Historia Clínica Electrónica con soporte offline',
-        theme_color: '#0d6efd',
-        background_color: '#ffffff',
+        theme_color: '#f8f5ee',
+        background_color: '#f8f5ee',
         display: 'standalone',
         icons: [
           {
@@ -31,6 +31,8 @@ export default defineConfig({
         ]
       },
       workbox: {
+        // Las fuentes del tema van en el precache para que la app se vea igual sin conexión.
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
         // Estrategia de caché para assets estáticos
         runtimeCaching: [
           {

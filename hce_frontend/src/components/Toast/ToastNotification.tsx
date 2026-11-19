@@ -43,13 +43,13 @@ export function ToastNotification({ toast, onDismiss }: ToastNotificationProps) 
     };
 
     return (
-        <div className={`toast-notification toast-${toast.type} ${isExiting ? 'toast-exit' : 'toast-enter'}`}>
+        <div role={toast.type === 'error' ? 'alert' : 'status'} className={`toast-notification toast-${toast.type} ${isExiting ? 'toast-exit' : 'toast-enter'}`}>
             <div className="toast-content">
-                <i className={`bi ${iconMap[toast.type]} toast-icon`}></i>
+                <i className={`bi ${iconMap[toast.type]} toast-icon`} aria-hidden="true"></i>
                 <span className="toast-message">{toast.message}</span>
             </div>
-            <button className="toast-close" onClick={handleDismiss}>
-                <i className="bi bi-x"></i>
+            <button type="button" className="toast-close" aria-label="Cerrar aviso" onClick={handleDismiss}>
+                <i className="bi bi-x" aria-hidden="true"></i>
             </button>
         </div>
     );

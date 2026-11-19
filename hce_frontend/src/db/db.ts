@@ -11,8 +11,11 @@ export interface SyncQueueItem {
     entity: 'paciente' | 'consulta' | 'antecedente';
     data: any;
     timestamp: number;
-    synced: number; // 0 = false, 1 = true (Dexie no puede indexar booleanos)
+    // 0 = pendiente, 1 = sincronizado, 2 = rechazado por el servidor (requiere revisión).
+    // Es numérico porque Dexie no puede indexar booleanos.
+    synced: number;
     retries: number;
+    lastError?: string;
 }
 
 export interface CatalogoItem {
@@ -69,6 +72,14 @@ export const dbHelpers = {
     },
 
     // Buscar paciente por cédula
+    // Busca por el identificador que usan las rutas: la cédula o, si el paciente no
+    // tiene cédula, su UUID local.
+    async getPaciente(identificador: string): Promise<Paciente | undefined> {
+        if (!identificador) return undefined;
+        return (await db.pacientes.where('cedula').equals(identificador).first())
+            ?? (await db.pacientes.get(identificador));
+    },
+
     async getPacienteByCedula(cedula: string): Promise<Paciente | undefined> {
         return await db.pacientes.where('cedula').equals(cedula).first();
     },
@@ -111,6 +122,38 @@ export const dbHelpers = {
     // Marcar item como sincronizado
     async markAsSynced(itemId: number): Promise<void> {
         await db.syncQueue.update(itemId, { synced: 1 }); // 1 = true
+    },
+
+    // Cambios que el servidor rechazó: no se reintentan solos
+    async getRejectedSyncItems(): Promise<SyncQueueItem[]> {
+        return await db.syncQueue.where('synced').equals(2).sortBy('timestamp');
+    },
+
+    async markAsRejected(itemId: number, motivo: string): Promise<void> {
+        await db.syncQueue.update(itemId, { synced: 2, lastError: motivo });
+    },
+
+    // Fallo temporal (red o servidor caído): sigue pendiente y se reintenta después
+    async registrarFallo(itemId: number, motivo: string): Promise<void> {
+        const item = await db.syncQueue.get(itemId);
+        if (item) {
+            await db.syncQueue.update(itemId, { retries: (item.retries || 0) + 1, lastError: motivo });
+        }
+    },
+
+    // Cambio aún no aceptado por el servidor (pendiente o rechazado) de una entidad
+    // concreta, para fusionar en él las ediciones sucesivas
+    async findPendingItem(
+        entity: SyncQueueItem['entity'],
+        coincide: (data: any) => boolean
+    ): Promise<SyncQueueItem | undefined> {
+        const pendientes = await db.syncQueue.where('synced').anyOf(0, 2).toArray();
+        return pendientes.find(item => item.entity === entity && coincide(item.data));
+    },
+
+    async updateSyncItemData(itemId: number, data: any): Promise<void> {
+        // Si el servidor lo había rechazado, la corrección lo vuelve a poner en cola.
+        await db.syncQueue.update(itemId, { data, synced: 0, lastError: undefined });
     },
 
     // Limpiar items sincronizados (opcional, para no llenar la BD)

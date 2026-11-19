@@ -67,21 +67,13 @@ export const TabExamenFisico: FC<Props> = ({
 
     return (
       <div className="mt-2 mb-3 px-1 w-100">
-        <div style={{
-          position: 'relative', height: '12px', width: '100%',
-          display: 'flex', borderRadius: '6px', border: '1px solid #ccc', background: '#eee'
-        }}>
-          <div style={{ width: '16.6%', backgroundColor: '#d9534f', borderRadius: '6px 0 0 6px' }}></div>
-          <div style={{ width: '16.6%', backgroundColor: '#f0ad4e' }}></div>
-          <div style={{ width: '33.4%', backgroundColor: '#5cb85c' }}></div>
-          <div style={{ width: '16.6%', backgroundColor: '#f0ad4e' }}></div>
-          <div style={{ width: '16.6%', backgroundColor: '#d9534f', borderRadius: '0 6px 6px 0' }}></div>
-          <div style={{
-            position: 'absolute', left: `${posicion}%`, top: '50%',
-            width: '10px', height: '10px', backgroundColor: '#000',
-            borderRadius: '50%', border: '2px solid #fff',
-            transform: 'translate(-50%, -50%)', zIndex: 10
-          }}></div>
+        <div className="curva-z" role="img" aria-label={`Puntuación Z ${v.toFixed(2)}, entre -3 y +3`}>
+          <span className="curva-z-tramo curva-z-tramo--fuera" style={{ width: '16.6%' }}></span>
+          <span className="curva-z-tramo curva-z-tramo--limite" style={{ width: '16.6%' }}></span>
+          <span className="curva-z-tramo curva-z-tramo--normal" style={{ width: '33.4%' }}></span>
+          <span className="curva-z-tramo curva-z-tramo--limite" style={{ width: '16.6%' }}></span>
+          <span className="curva-z-tramo curva-z-tramo--fuera" style={{ width: '16.6%' }}></span>
+          <span className="curva-z-marca" style={{ left: `${posicion}%` }}></span>
         </div>
       </div>
     );
@@ -104,7 +96,7 @@ export const TabExamenFisico: FC<Props> = ({
               { id: 'spo2', label: 'SpO2' }
             ].map((campo) => (
               <div className="col-6 col-sm-4 col-md-2" key={campo.id}>
-                <label className="small fw-bold text-muted" style={{ fontSize: '11px' }}>{campo.label}</label>
+                <label className="small fw-bold text-muted">{campo.label}</label>
                 <input
                   type="number"
                   className="form-control form-control-sm"
@@ -117,7 +109,7 @@ export const TabExamenFisico: FC<Props> = ({
             ))}
 
             <div className="col-6 col-sm-4 col-md-2">
-              <label className="small fw-bold text-muted" style={{ fontSize: '11px' }}>Glasgow</label>
+              <label className="small fw-bold text-muted">Glasgow</label>
               <input
                 type="number"
                 min="3"
@@ -136,7 +128,7 @@ export const TabExamenFisico: FC<Props> = ({
               />
             </div>
             <div className="col-6 col-sm-4 col-md-2">
-              <label className="small fw-bold text-muted" style={{ fontSize: '11px' }}>Aspecto General</label>
+              <label className="small fw-bold text-muted">Aspecto General</label>
               <input type="text" className="form-control form-control-sm bg-light" value={signosVitales?.aspectoGeneral ?? ''} readOnly placeholder="Auto" />
             </div>
           </div>
@@ -145,12 +137,12 @@ export const TabExamenFisico: FC<Props> = ({
 
       <div className="col-12 mt-2">
         <div className="card border-0 shadow-sm bg-light p-3">
-          <label className="fw-bold text-secondary small d-block mb-2 text-center">EVALUACIÓN NUTRICIONAL (Z-SCORE)</label>
+          <label className="fw-bold text-secondary small d-block mb-2 text-center">Evaluación nutricional (puntuación Z)</label>
           <div className="row text-center g-3">
             <div className="col-12 col-md-3 border-end">
               <div className="small text-muted">IMC</div>
               <div className="fw-bold fs-5">{renderValue(resultadoIMC)}</div>
-              <span className="badge rounded-pill" style={{ backgroundColor: resultadoIMC?.color || '#eee', color: '#000' }}>
+              <span className={`badge rounded-pill bg-light ${resultadoIMC?.color || ''}`}>
                 {resultadoIMC?.interpretacion || 'N/A'}
               </span>
             </div>
@@ -254,7 +246,7 @@ export const TabExamenFisico: FC<Props> = ({
 
       <div className="col-12 mt-3">
         <label className="small fw-bold">Evolución Clínica / Hallazgos Adicionales</label>
-        <textarea className="form-control" rows={3} value={evolucionClinica} onChange={e => setEvolucionClinica(e.target.value)} placeholder="Describa el resumen del curso de la enfermedad..." />
+        <textarea className="form-control" rows={3} value={evolucionClinica} onChange={e => setEvolucionClinica(e.target.value)} placeholder="Describa el resumen del curso de la enfermedad…" />
       </div>
     </div>
   );

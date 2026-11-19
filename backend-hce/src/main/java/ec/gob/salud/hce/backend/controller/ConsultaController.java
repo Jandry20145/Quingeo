@@ -19,15 +19,8 @@ public class ConsultaController {
     
 
     @PostMapping
-    public ResponseEntity<?> guardar(@RequestBody ConsultaDTO dto) {
-        try {
-            ConsultaDTO respuesta = consultaService.guardarConsultaCompleta(dto);
-            return ResponseEntity.status(HttpStatus.CREATED).body(respuesta);
-        } catch (Exception e) {
-            e.printStackTrace(); // Para ver el error en consola
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body("Error al guardar: " + e.getMessage());
-        }
+    public ResponseEntity<ConsultaDTO> guardar(@jakarta.validation.Valid @RequestBody ConsultaDTO dto) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(consultaService.guardarConsultaCompleta(dto));
     }
 
     @GetMapping("/paciente/{idPaciente}")

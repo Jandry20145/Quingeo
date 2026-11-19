@@ -126,7 +126,7 @@ export function mapConsultaBackendToFrontend(consulta: ConsultaBackend): any {
     };
 }
 
-export function mapConsultaFrontendToBackend(consulta: any, idPaciente: number): any {
+export function mapConsultaFrontendToBackend(consulta: any, idPaciente: number | undefined, uuidPaciente?: string): any {
     let fechaISO = consulta.fecha;
     if (consulta.fecha && consulta.fecha.includes('/')) {
         const [d, m, y] = consulta.fecha.split('/');
@@ -151,7 +151,11 @@ export function mapConsultaFrontendToBackend(consulta: any, idPaciente: number):
         || 'admin';
 
     return {
-        idPaciente,
+        // El id local de la consulta la identifica en el servidor: reenviarla no la duplica.
+        uuidOffline: consulta.id,
+        idPaciente: idPaciente ?? null,
+        // Permite subir la consulta de un paciente cuyo id del servidor aún no se conoce.
+        uuidPaciente: uuidPaciente ?? null,
         fecha: fechaISO,
         hora: horaISO,
         motivo: consulta.motivo || consulta.motivoConsulta || 'Sin motivo',

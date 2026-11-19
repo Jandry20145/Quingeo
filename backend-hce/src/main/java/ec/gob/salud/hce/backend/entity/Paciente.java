@@ -25,7 +25,8 @@ public class Paciente {
     private Integer idPaciente;
 
     // --- DATOS PERSONALES ---
-    @Column(name = "cedula", nullable = false, length = 20)
+    // Opcional (NULL si el paciente no tiene documento); cuando existe, es única.
+    @Column(name = "cedula", unique = true, length = 15)
     private String cedula;
 
     @Column(name = "tipo_identificacion", length = 20)
@@ -75,7 +76,8 @@ public class Paciente {
     @Column(name = "id_personal")
     private Integer idPersonal;
 
-    @Column(name = "uuid_offline")
+    // Identidad del paciente en la sincronización offline; se genera en @PrePersist si falta.
+    @Column(name = "uuid_offline", unique = true, length = 36)
     private String uuidOffline;
 
     @Column(name = "sync_status")
