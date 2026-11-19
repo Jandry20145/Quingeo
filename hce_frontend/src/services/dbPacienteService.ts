@@ -77,7 +77,7 @@ async function findCatalogoByNombre(tipo: string, nombre?: string, parentId?: nu
     });
 }
 
-async function mapPacienteFrontendToBackend(paciente: Paciente): Promise<PacienteBackendPayload> {
+export async function mapPacienteFrontendToBackend(paciente: Paciente): Promise<PacienteBackendPayload> {
     const nombres = splitFullName(paciente.nombres);
     const apellidos = splitFullName(paciente.apellidos);
     const tutor = splitPersonName(paciente.filiacion?.nombreResponsable);
@@ -141,7 +141,7 @@ async function postPacienteToBackend(paciente: Paciente): Promise<number | undef
         })
     });
 
-    if (response.status === 403) {
+    if (response.status === 401 || response.status === 403) {
         handleUnauthorized();
         return undefined;
     }
@@ -219,6 +219,7 @@ export async function agregarConsulta(cedula: string, nuevaConsulta: any): Promi
         type: 'CREATE',
         data: {
             cedula,
+            uuidPaciente: paciente.uuidOffline,
             consulta: nuevaConsulta
         }
     });
@@ -242,5 +243,51 @@ export async function actualizarConsultaExistente(cedula: string, consultaEditad
         historiaClinica
     });
 
+    // La edición también debe llegar al servidor. Si la consulta aún tiene un cambio sin
+    // subir, basta con actualizar ese cambio; si no, se encola una actualización.
+    const pendiente = await dbHelpers.findPendingItem('consulta', data => data?.consulta?.id === consultaEditada.id);
+    if (pendiente) {
+        await dbHelpers.updateSyncItemData(pendiente.id!, { ...pendiente.data, consulta: consultaEditada });
+    } else {
+        await dbHelpers.addToSyncQueue({
+            entity: 'consulta',
+            type: 'UPDATE',
+            data: {
+                cedula,
+                uuidPaciente: paciente.uuidOffline,
+                consulta: consultaEditada
+            }
+        });
+    }
+
     return true;
+}
+
+/** Guarda los cambios de un paciente ya registrado y los encola para subirlos. */
+export async function actualizarPaciente(paciente: Paciente): Promise<Paciente> {
+    if (!paciente.uuidOffline) {
+        throw new Error('El paciente no tiene identificador local');
+    }
+    const existente = await db.pacientes.get(paciente.uuidOffline);
+    if (!existente) {
+        throw new Error('El paciente no existe en este equipo');
+    }
+    if (paciente.cedula && paciente.cedula !== existente.cedula) {
+        const otro = await dbHelpers.getPacienteByCedula(paciente.cedula);
+        if (otro && otro.uuidOffline !== paciente.uuidOffline) {
+            throw new Error('Ya existe otro paciente con esa cédula');
+        }
+    }
+
+    const actualizado: Paciente = { ...existente, ...paciente };
+    await dbHelpers.savePaciente(actualizado);
+
+    const pendiente = await dbHelpers.findPendingItem('paciente', data => data?.uuidOffline === paciente.uuidOffline);
+    if (pendiente) {
+        await dbHelpers.updateSyncItemData(pendiente.id!, actualizado);
+    } else {
+        await dbHelpers.addToSyncQueue({ entity: 'paciente', type: 'UPDATE', data: actualizado });
+    }
+
+    return actualizado;
 }

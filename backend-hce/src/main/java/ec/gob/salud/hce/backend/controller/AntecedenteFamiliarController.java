@@ -10,7 +10,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/antecedentes-familiares")
-@CrossOrigin(origins = "*")
 public class AntecedenteFamiliarController {
 
     @Autowired
