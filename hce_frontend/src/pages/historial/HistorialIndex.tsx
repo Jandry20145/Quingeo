@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { FolderOpen, Search } from 'lucide-react';
 import { obtenerPacientes } from '../../services/dbPacienteService';
 
 export default function HistorialIndex() {
@@ -29,53 +30,75 @@ export default function HistorialIndex() {
 
     if (loading) {
         return (
-            <div className="d-flex justify-content-center align-items-center vh-100 bg-light">
-                <div className="spinner-border text-primary" role="status"></div>
+            <div className="registro-vacio" role="status">
+                <div className="spinner-border" aria-hidden="true"></div>
+                <p>Cargando historiales…</p>
             </div>
         );
     }
 
     return (
-        <div className="container-fluid p-5 bg-light min-vh-100">
-            <h3 className="fw-bold text-primary mb-4"><i className="bi bi-folder2-open me-2"></i>Historiales Clínicos</h3>
+        <div>
+            <header className="page-header">
+                <div>
+                    <h1>Historiales clínicos</h1>
+                    <p>Abra el expediente de un paciente para ver sus consultas.</p>
+                </div>
+                <div className="buscador">
+                    <Search size={18} aria-hidden="true" />
+                    <input
+                        type="search"
+                        className="form-control"
+                        aria-label="Buscar paciente por nombre o cédula"
+                        placeholder="Buscar paciente por nombre o cédula…"
+                        value={busqueda}
+                        onChange={(e) => setBusqueda(e.target.value)}
+                    />
+                </div>
+            </header>
 
-            <div className="bg-white p-4 rounded shadow-sm mb-4">
-                <input
-                    type="text"
-                    className="form-control form-control-lg"
-                    placeholder="Buscar paciente por nombre o cédula..."
-                    value={busqueda}
-                    onChange={(e) => setBusqueda(e.target.value)}
-                />
-            </div>
-
-            <div className="row g-3">
-                {filtrados.length > 0 ? filtrados.map(p => (
-                    <div key={p.cedula} className="col-md-6 col-lg-4">
-                        <div className="card shadow-sm border-0 h-100 hover-shadow" style={{ transition: '0.3s' }}>
-                            <div className="card-body d-flex align-items-center">
-                                <div className="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0" style={{ width: '50px', height: '50px', fontSize: '1.2rem' }}>
-                                    {(p.nombres || '?').charAt(0)}{(p.apellidos || '?').charAt(0)}
-                                </div>
-                                <div className="flex-grow-1">
-                                    <h6 className="fw-bold mb-0 text-dark">{p.apellidos || 'Sin apellido'} {p.nombres || 'Sin nombre'}</h6>
-                                    <small className="text-muted d-block">C.I: {p.cedula}</small>
-                                    <small className="text-success fw-bold" style={{ fontSize: '0.8rem' }}>
-                                        {p.historiaClinica?.length || 0} Consultas registradas
-                                    </small>
-                                </div>
-                                <button className="btn btn-outline-primary btn-sm ms-2" onClick={() => navigate(`/historial-completo/${p.cedula}`)}>
-                                    <i className="bi bi-eye-fill"></i>
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                )) : (
-                    <div className="col-12 text-center py-5 text-muted">
-                        <i className="bi bi-search display-4 mb-3 d-block opacity-50"></i>
-                        No se encontraron pacientes.
-                    </div>
-                )}
+            <div className="registro">
+                <div className="table-responsive">
+                    <table className="table table-hover align-middle">
+                        <thead>
+                            <tr>
+                                <th scope="col">Paciente</th>
+                                <th scope="col">Cédula</th>
+                                <th scope="col">Consultas</th>
+                                <th scope="col" className="text-end">Expediente</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {filtrados.length > 0 ? filtrados.map(p => (
+                                <tr key={p.uuidOffline || p.cedula}>
+                                    <td>
+                                        <div className="d-flex align-items-center gap-3">
+                                            <span className="iniciales" aria-hidden="true">{(p.nombres || '?').charAt(0)}{(p.apellidos || '?').charAt(0)}</span>
+                                            <span className="registro-nombre">{p.apellidos || 'Sin apellido'} {p.nombres || 'Sin nombre'}</span>
+                                        </div>
+                                    </td>
+                                    <td data-label="Cédula"><span className="dato">{p.cedula}</span></td>
+                                    <td data-label="Consultas registradas"><span className="dato">{p.historiaClinica?.length || 0}</span></td>
+                                    <td>
+                                        <div className="acciones">
+                                            <button type="button" className="btn btn-light btn-sm" onClick={() => navigate(`/historial-completo/${p.cedula}`)}>
+                                                <FolderOpen size={16} aria-hidden="true" /> Ver historial
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            )) : (
+                                <tr>
+                                    <td colSpan={4}>
+                                        <div className="registro-vacio">
+                                            <p className="m-0">No se encontraron pacientes.</p>
+                                        </div>
+                                    </td>
+                                </tr>
+                            )}
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </div>
     );

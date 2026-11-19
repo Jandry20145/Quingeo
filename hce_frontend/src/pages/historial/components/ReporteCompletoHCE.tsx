@@ -1,7 +1,7 @@
 import React from 'react';
 
 export const ReporteCompletoHCE = ({ paciente }: any) => {
-    if (!paciente) return <div className="p-5 text-center">Cargando datos del paciente...</div>;
+    if (!paciente) return <div className="p-5 text-center">Cargando datos del paciente…</div>;
 
     // Se obtiene la última consulta registrada para mostrar los datos actuales
     const ultimaConsulta = paciente.historiaClinica?.[paciente.historiaClinica.length - 1];
@@ -16,13 +16,18 @@ export const ReporteCompletoHCE = ({ paciente }: any) => {
     );
 
     return (
-        <div className="container-fluid p-3 bg-light" id="reporte-hce">
-            <div className="d-flex justify-content-between align-items-center mb-3">
-                <h5 className="text-primary fw-bold">REPORTE CLÍNICO - VISTA PREVIA</h5>
-                <button className="btn btn-sm btn-outline-secondary d-print-none" onClick={() => window.print()}>
-                    <i className="bi bi-printer me-1"></i> Imprimir
-                </button>
-            </div>
+        <div id="reporte-hce">
+            <header className="page-header">
+                <div>
+                    <h1>Reporte clínico</h1>
+                    <p>Vista previa para imprimir.</p>
+                </div>
+                <div className="page-header-actions">
+                    <button type="button" className="btn btn-light d-print-none" onClick={() => window.print()}>
+                        <i className="bi bi-printer" aria-hidden="true"></i> Imprimir
+                    </button>
+                </div>
+            </header>
 
             {/* 1 IDENTIFICACIÓN (Siempre visible) */}
             {renderSeccion("1. Identificación del Paciente", (
@@ -67,7 +72,7 @@ export const ReporteCompletoHCE = ({ paciente }: any) => {
                         <div className="row g-2">
                             <div className="col-12"><strong>Enfermedades Crónicas:</strong> {
                                 Object.entries(ultimaConsulta.antecedentes?.personales?.enfermedadesCronicas || {})
-                                    .filter(([_, v]) => v).map(([k]) => k).join(", ") || "Ninguna"
+                                    .filter(([, v]) => v).map(([k]) => k).join(", ") || "Ninguna"
                             }</div>
                             <div className="col-12 text-danger fw-bold"><strong>Alergias:</strong> {
                                 ultimaConsulta.antecedentes?.personales?.alergias?.tiene

@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   # ========================================
   # Base de Datos MySQL
@@ -11,19 +9,19 @@ services:
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
       MYSQL_DATABASE: ${MYSQL_DATABASE:-hce_prueba2}
+      # Usuario de la aplicación (opcional pero recomendado). MySQL solo lo crea al
+      # inicializar un volumen nuevo; para una instalación existente ver docs/OPERACION.md.
+      MYSQL_USER: ${MYSQL_USER:-}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-}
       MYSQL_CHARACTER_SET_SERVER: utf8mb4
       MYSQL_COLLATION_SERVER: utf8mb4_unicode_ci
     volumes:
-      # Persistencia de datos
+      # Persistencia de datos. El esquema lo crea y actualiza el backend con Flyway
+      # (backend-hce/src/main/resources/db/migration) al arrancar.
       - mysql-data:/var/lib/mysql
-      # Inicializar BD con dump (solo primera vez)
-      - ./Dump20260127.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
-      - ./db/patches/001-fix-azuay-parroquias.sql:/docker-entrypoint-initdb.d/02-fix-azuay-parroquias.sql:ro
-      - ./db/patches/002-referencia-medica.sql:/docker-entrypoint-initdb.d/03-referencia-medica.sql:ro
-      - ./db/patches/003-agregar-enfermedades-cie10.sql:/docker-entrypoint-initdb.d/04-agregar-enfermedades-cie10.sql:ro
-      - ./db/patches/004-anio-escolar.sql:/docker-entrypoint-initdb.d/05-anio-escolar.sql:ro
     ports:
-      - "${MYSQL_PORT:-3306}:3306"
+      # Solo accesible desde el propio servidor, no desde la red.
+      - "127.0.0.1:${MYSQL_PORT:-3306}:3306"
     networks:
       - hce-network
     healthcheck:
@@ -43,12 +41,13 @@ services:
     container_name: hce-backend
     restart: unless-stopped
     environment:
-      # Variables de base de datos
+      # Variables de base de datos. Si no se define MYSQL_USER se usa root (compatibilidad).
       SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE:-hce_prueba2}?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
-      SPRING_DATASOURCE_USERNAME: root
-      SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      SPRING_DATASOURCE_USERNAME: ${MYSQL_USER:-root}
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD:-${MYSQL_ROOT_PASSWORD}}
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost}
       HCE_DEFAULT_USER_PASSWORD: ${HCE_DEFAULT_USER_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
 
       # Spring profile (opcional)
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
@@ -59,7 +58,8 @@ services:
       mysql:
         condition: service_healthy
     ports:
-      - "${BACKEND_PORT:-8080}:8080"
+      # El navegador llega al backend a través de nginx (/api); este puerto es solo local.
+      - "127.0.0.1:${BACKEND_PORT:-8080}:8080"
     networks:
       - hce-network
     healthcheck:
@@ -91,6 +91,36 @@ services:
       timeout: 3s
       retries: 3
       start_period: 10s
+
+  # ========================================
+  # Respaldo de la base (bajo demanda)
+  # ========================================
+  # Uso: docker compose run --rm backup
+  # Deja un archivo comprimido con fecha en ./backups y borra los de más de
+  # BACKUP_RETENTION_DAYS días. Los respaldos contienen datos de pacientes.
+  backup:
+    image: mysql:8.0
+    profiles: [ "tools" ]
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      MYSQL_PWD: ${MYSQL_ROOT_PASSWORD}
+      BACKUP_DB: ${MYSQL_DATABASE:-hce_prueba2}
+      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-30}
+    volumes:
+      - ./backups:/backups
+    networks:
+      - hce-network
+    entrypoint: [ "/bin/sh", "-c" ]
+    command:
+      - |
+        set -e
+        archivo="/backups/hce_$$(date +%Y%m%d_%H%M%S).sql.gz"
+        mysqldump -h mysql -u root --single-transaction --routines --no-tablespaces "$$BACKUP_DB" | gzip > "$$archivo.tmp"
+        mv "$$archivo.tmp" "$$archivo"
+        find /backups -name 'hce_*.sql.gz' -mtime "+$$BACKUP_RETENTION_DAYS" -delete
+        echo "Respaldo creado: $$archivo ($$(du -h "$$archivo" | cut -f1))"
 
 # ========================================
 # Volúmenes persistentes

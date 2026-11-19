@@ -19,10 +19,10 @@ const ListaConsultasHistorial: FC<Props> = ({
     <div className="bg-white border-top shadow-sm p-4 d-flex flex-column flex-shrink-0 w-100" style={{ height: '280px' }}>
       <div className="d-flex justify-content-between align-items-center mb-2 w-100">
         <h6 className="text-success fw-bold m-0">
-          <i className="bi bi-clock-history me-2"></i>HISTORIAL DE CONSULTAS
+          <span className="bi bi-clock-history me-2" aria-hidden="true"></span>Historial de consultas
         </h6>
         <button className="btn btn-success fw-bold btn-sm" onClick={onNuevaConsulta}>
-          + NUEVA CONSULTA
+          Nueva consulta
         </button>
       </div>
 

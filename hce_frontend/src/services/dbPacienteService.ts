@@ -1,7 +1,8 @@
 import { db, dbHelpers } from '../db/db';
 import type { CatalogoItem } from '../db/db';
 import type { Paciente } from '../models/Paciente';
-import { API_BASE_URL, handleUnauthorized } from './authSession';
+import { API_BASE_URL, getUsuarioActual, handleUnauthorized } from './authSession';
+import { partirNombre } from '../utils/nombres.utils';
 
 type PacienteBackendPayload = {
     idPaciente?: number;
@@ -37,14 +38,6 @@ type PacienteBackendPayload = {
     };
 };
 
-function splitFullName(value?: string) {
-    const parts = value?.trim().split(/\s+/).filter(Boolean) ?? [];
-    return {
-        first: parts[0] ?? '',
-        second: parts.slice(1).join(' ')
-    };
-}
-
 function splitPersonName(value?: string) {
     const parts = value?.trim().split(/\s+/).filter(Boolean) ?? [];
     return {
@@ -53,17 +46,6 @@ function splitPersonName(value?: string) {
         primerApellido: parts[2] ?? '',
         segundoApellido: parts.slice(3).join(' ')
     };
-}
-
-function getCurrentUsername(): string | undefined {
-    try {
-        const storedUser = localStorage.getItem('usuarioLogueado');
-        if (!storedUser) return undefined;
-        const parsed = JSON.parse(storedUser);
-        return parsed?.usuario || parsed?.nombre || undefined;
-    } catch {
-        return undefined;
-    }
 }
 
 async function findCatalogoByNombre(tipo: string, nombre?: string, parentId?: number): Promise<CatalogoItem | undefined> {
@@ -77,9 +59,9 @@ async function findCatalogoByNombre(tipo: string, nombre?: string, parentId?: nu
     });
 }
 
-async function mapPacienteFrontendToBackend(paciente: Paciente): Promise<PacienteBackendPayload> {
-    const nombres = splitFullName(paciente.nombres);
-    const apellidos = splitFullName(paciente.apellidos);
+export async function mapPacienteFrontendToBackend(paciente: Paciente): Promise<PacienteBackendPayload> {
+    const nombres = partirNombre(paciente.nombres);
+    const apellidos = partirNombre(paciente.apellidos);
     const tutor = splitPersonName(paciente.filiacion?.nombreResponsable);
 
     const provincia = await findCatalogoByNombre('provincia', paciente.provincia);
@@ -93,10 +75,10 @@ async function mapPacienteFrontendToBackend(paciente: Paciente): Promise<Pacient
 
     return {
         idPaciente: paciente.idPaciente,
-        apellidoPaterno: apellidos.first,
-        apellidoMaterno: apellidos.second,
-        primerNombre: nombres.first,
-        segundoNombre: nombres.second,
+        apellidoPaterno: paciente.apellidoPaterno ?? apellidos.primero,
+        apellidoMaterno: paciente.apellidoMaterno ?? apellidos.segundo,
+        primerNombre: paciente.primerNombre ?? nombres.primero,
+        segundoNombre: paciente.segundoNombre ?? nombres.segundo,
         cedula: paciente.cedula,
         tipoIdentificacion: paciente.tipoIdentificacion || 'CEDULA',
         anioEscolar: paciente.anioEscolar || null,
@@ -107,7 +89,7 @@ async function mapPacienteFrontendToBackend(paciente: Paciente): Promise<Pacient
         idParroquia: parroquia?.codigo ? Number(parroquia.codigo) : undefined,
         idPrqCanton: canton?.codigo ? Number(canton.codigo) : undefined,
         idPrqCntProvincia: provincia?.codigo ? Number(provincia.codigo) : undefined,
-        usuario: getCurrentUsername(),
+        usuario: getUsuarioActual()?.username,
         uuidOffline: paciente.uuidOffline!,
         origin: 'frontend',
         tutor: paciente.filiacion ? {
@@ -141,7 +123,7 @@ async function postPacienteToBackend(paciente: Paciente): Promise<number | undef
         })
     });
 
-    if (response.status === 403) {
+    if (response.status === 401 || response.status === 403) {
         handleUnauthorized();
         return undefined;
     }
@@ -219,6 +201,7 @@ export async function agregarConsulta(cedula: string, nuevaConsulta: any): Promi
         type: 'CREATE',
         data: {
             cedula,
+            uuidPaciente: paciente.uuidOffline,
             consulta: nuevaConsulta
         }
     });
@@ -242,5 +225,51 @@ export async function actualizarConsultaExistente(cedula: string, consultaEditad
         historiaClinica
     });
 
+    // La edición también debe llegar al servidor. Si la consulta aún tiene un cambio sin
+    // subir, basta con actualizar ese cambio; si no, se encola una actualización.
+    const pendiente = await dbHelpers.findPendingItem('consulta', data => data?.consulta?.id === consultaEditada.id);
+    if (pendiente) {
+        await dbHelpers.updateSyncItemData(pendiente.id!, { ...pendiente.data, consulta: consultaEditada });
+    } else {
+        await dbHelpers.addToSyncQueue({
+            entity: 'consulta',
+            type: 'UPDATE',
+            data: {
+                cedula,
+                uuidPaciente: paciente.uuidOffline,
+                consulta: consultaEditada
+            }
+        });
+    }
+
     return true;
+}
+
+/** Guarda los cambios de un paciente ya registrado y los encola para subirlos. */
+export async function actualizarPaciente(paciente: Paciente): Promise<Paciente> {
+    if (!paciente.uuidOffline) {
+        throw new Error('El paciente no tiene identificador local');
+    }
+    const existente = await db.pacientes.get(paciente.uuidOffline);
+    if (!existente) {
+        throw new Error('El paciente no existe en este equipo');
+    }
+    if (paciente.cedula && paciente.cedula !== existente.cedula) {
+        const otro = await dbHelpers.getPacienteByCedula(paciente.cedula);
+        if (otro && otro.uuidOffline !== paciente.uuidOffline) {
+            throw new Error('Ya existe otro paciente con esa cédula');
+        }
+    }
+
+    const actualizado: Paciente = { ...existente, ...paciente };
+    await dbHelpers.savePaciente(actualizado);
+
+    const pendiente = await dbHelpers.findPendingItem('paciente', data => data?.uuidOffline === paciente.uuidOffline);
+    if (pendiente) {
+        await dbHelpers.updateSyncItemData(pendiente.id!, actualizado);
+    } else {
+        await dbHelpers.addToSyncQueue({ entity: 'paciente', type: 'UPDATE', data: actualizado });
+    }
+
+    return actualizado;
 }

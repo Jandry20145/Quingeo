@@ -24,9 +24,18 @@ echo.
 REM Verificar si existe .env
 if not exist ".env" (
     echo [INFO] Creando archivo .env desde .env.example
-    copy .env.example .env
-    echo [OK] Archivo .env creado. Puedes editarlo si lo deseas.
+    copy .env.example .env >nul
     echo.
+    echo [IMPORTANTE] Se creo el archivo .env con valores de ejemplo.
+    echo Abrelo y define tus propios valores antes de continuar:
+    echo   - MYSQL_ROOT_PASSWORD
+    echo   - HCE_DEFAULT_USER_PASSWORD
+    echo   - JWT_SECRET  ^(minimo 32 caracteres aleatorios^)
+    echo El sistema no arranca con los valores de ejemplo.
+    echo Cuando termines, vuelve a ejecutar este script.
+    echo.
+    pause
+    exit /b 0
 )
 
 REM Verificar si Docker está corriendo
@@ -65,6 +74,7 @@ echo   Sistema Iniciado con Exito!
 echo ====================================
 echo.
 echo Servicios disponibles:
+echo   - Aplicacion:  http://localhost
 echo   - Backend API: http://localhost:8080
 echo   - MySQL:       localhost:3306
 echo   - Health:      http://localhost:8080/actuator/health
