@@ -2,43 +2,59 @@ package ec.gob.salud.hce.backend.security;
 
 import io.jsonwebtoken.*;
 import io.jsonwebtoken.security.Keys;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
-import java.security.Key;
+import java.nio.charset.StandardCharsets;
+import javax.crypto.SecretKey;
 import java.util.Date;
 
 @Service
 public class JwtService {
 
-    private static final Key SECRET_KEY =
-            Keys.hmacShaKeyFor("HCE_SECRET_KEY_2026_BACKEND_SALUD".getBytes());
+    private static final int MIN_SECRET_BYTES = 32; // HS256 exige al menos 256 bits
 
     private static final long EXPIRATION = 1000 * 60 * 60 * 8; // 8 horas
 
+    private final SecretKey secretKey;
+
+    public JwtService(@Value("${JWT_SECRET}") String secret) {
+        if (secret.startsWith("tu_clave_secreta")) {
+            throw new IllegalStateException(
+                    "JWT_SECRET tiene el valor de ejemplo de .env.example: defina uno propio y aleatorio");
+        }
+        byte[] bytes = secret.getBytes(StandardCharsets.UTF_8);
+        if (bytes.length < MIN_SECRET_BYTES) {
+            throw new IllegalStateException(
+                    "JWT_SECRET debe tener al menos " + MIN_SECRET_BYTES + " caracteres");
+        }
+        this.secretKey = Keys.hmacShaKeyFor(bytes);
+    }
+
     public String generateToken(String username) {
         return Jwts.builder()
-                .setSubject(username)
-                .setIssuedAt(new Date())
-                .setExpiration(new Date(System.currentTimeMillis() + EXPIRATION))
-                .signWith(SECRET_KEY, SignatureAlgorithm.HS256)
+                .subject(username)
+                .issuedAt(new Date())
+                .expiration(new Date(System.currentTimeMillis() + EXPIRATION))
+                .signWith(secretKey, Jwts.SIG.HS256)
                 .compact();
     }
 
     public String extractUsername(String token) {
-        return Jwts.parserBuilder()
-                .setSigningKey(SECRET_KEY)
+        return Jwts.parser()
+                .verifyWith(secretKey)
                 .build()
-                .parseClaimsJws(token)
-                .getBody()
+                .parseSignedClaims(token)
+                .getPayload()
                 .getSubject();
     }
 
     public boolean isTokenValid(String token) {
         try {
-            Jwts.parserBuilder()
-                .setSigningKey(SECRET_KEY)
+            Jwts.parser()
+                .verifyWith(secretKey)
                 .build()
-                .parseClaimsJws(token);
+                .parseSignedClaims(token);
             return true;
         } catch (JwtException | IllegalArgumentException e) {
             return false;

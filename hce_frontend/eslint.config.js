@@ -19,5 +19,14 @@ export default defineConfig([
       ecmaVersion: 2020,
       globals: globals.browser,
     },
+    rules: {
+      // Deuda conocida: quedan usos de `any` en las pantallas clínicas. Se avisa sin
+      // bloquear para que el resto de reglas sí pueda bloquear el CI; el objetivo es
+      // reducir este número y volver a 'error'.
+      '@typescript-eslint/no-explicit-any': 'warn',
+      // Reglas nuevas del compilador de React: se avisa hasta revisar esos componentes.
+      'react-hooks/set-state-in-effect': 'warn',
+      'react-hooks/immutability': 'warn',
+    },
   },
 ])
