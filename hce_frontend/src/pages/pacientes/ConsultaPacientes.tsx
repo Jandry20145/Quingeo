@@ -1,4 +1,3 @@
-/// <reference types="react" />
 import React, { useEffect, useState } from "react";
 
 import { useNavigate } from "react-router-dom";
@@ -130,6 +129,13 @@ export default function ConsultaPacientes() {
                             onClick={() => navigate(`/reporte-hce/${p.cedula}`)}
                           >
                             <i className="bi bi-file-earmark-medical-fill text-info"></i>
+                          </button>
+                          <button
+                            className="btn btn-white btn-sm border-end px-3 py-2"
+                            title="Editar datos del paciente"
+                            onClick={() => navigate(`/pacientes/actualizar/${p.uuidOffline}`)}
+                          >
+                            <i className="bi bi-pencil-fill text-secondary"></i>
                           </button>
                           <button 
                             className="btn btn-white btn-sm px-3 py-2" 

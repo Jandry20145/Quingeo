@@ -1,18 +1,70 @@
-import { NavLink } from "react-router-dom";
-import { useState } from "react";
-import { LayoutDashboard, History, UserPlus, Search, FileText, Menu, X, Users } from "lucide-react";
+import { NavLink, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { LayoutDashboard, History, UserPlus, Search, FileText, Menu, X, Users, RefreshCw, KeyRound, LogOut } from "lucide-react";
+import { syncService, type SyncStatus } from "../../services/syncService";
+import { cerrarSesion, esAdmin, getUsuarioActual, nombreVisible } from "../../services/authSession";
 import "./Sidebar.css";
 
+function textoEstado(estado: SyncStatus | null): string {
+  if (!estado) return "Comprobando…";
+  if (estado.syncing) return "Sincronizando…";
+  if (estado.failedChanges > 0) return `${estado.failedChanges} cambio(s) rechazado(s)`;
+  if (estado.pendingChanges > 0) return `${estado.pendingChanges} cambio(s) por subir`;
+  if (!estado.online) return "Sin conexión";
+  return "Todo sincronizado";
+}
+
+function claseEstado(estado: SyncStatus | null): string {
+  if (!estado || estado.syncing) return "sync-neutral";
+  if (estado.failedChanges > 0) return "sync-error";
+  if (estado.pendingChanges > 0 || !estado.online) return "sync-pendiente";
+  return "sync-ok";
+}
+
 export default function Sidebar() {
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
-  const userStr = localStorage.getItem('usuarioLogueado');
-  const user = userStr ? JSON.parse(userStr) : null;
-  const isAdmin = user && user.cargo === 'admin';
+  const [estado, setEstado] = useState<SyncStatus | null>(null);
+  const [saliendo, setSaliendo] = useState(false);
+  const usuario = getUsuarioActual();
+
+  useEffect(() => {
+    let activo = true;
+    const actualizar = () => syncService.getStatus().then(s => { if (activo) setEstado(s); }).catch(() => undefined);
+
+    const desuscribir = syncService.subscribe(s => { if (activo) setEstado(s); });
+    // Los cambios hechos sin conexión no pasan por el servicio de sincronización:
+    // se refresca el contador cada cierto tiempo y al cambiar la conectividad.
+    const intervalo = window.setInterval(actualizar, 15000);
+    window.addEventListener("online", actualizar);
+    window.addEventListener("offline", actualizar);
+    actualizar();
+
+    return () => {
+      activo = false;
+      desuscribir();
+      window.clearInterval(intervalo);
+      window.removeEventListener("online", actualizar);
+      window.removeEventListener("offline", actualizar);
+    };
+  }, []);
+
+  const salir = async () => {
+    setSaliendo(true);
+    const { cambiosConservados } = await cerrarSesion(() => syncService.syncUp());
+    if (cambiosConservados > 0) {
+      window.alert(
+        `Quedan ${cambiosConservados} cambio(s) sin subir al servidor. ` +
+        "Se conservan en este equipo y se enviarán la próxima vez que inicie sesión con conexión."
+      );
+    }
+    navigate("/");
+  };
 
   return (
     <>
       {/* BOTÓN MÓVIL */}
-      <button className="menu-toggle" onClick={() => setOpen(true)}>
+      <button className="menu-toggle" onClick={() => setOpen(true)} aria-label="Abrir menú">
         <Menu size={22} />
       </button>
 
@@ -23,7 +75,7 @@ export default function Sidebar() {
         <div className="sidebar-header">
           <h2>HCE</h2>
           <p>Menú Clínico</p>
-          <button className="close-btn" onClick={() => setOpen(false)}>
+          <button className="close-btn" onClick={() => setOpen(false)} aria-label="Cerrar menú">
             <X size={20} />
           </button>
         </div>
@@ -49,12 +101,37 @@ export default function Sidebar() {
             <FileText size={18} /> Historial Clínico
           </NavLink>
 
-          {isAdmin && (
+          {esAdmin() && (
             <NavLink to="/admin/usuarios" className="nav-item">
               <Users size={18} /> Gestión de Usuarios
             </NavLink>
           )}
         </nav>
+
+        <div className="sidebar-footer">
+          <div className={`sync-estado ${claseEstado(estado)}`} role="status">
+            <span className="sync-punto" />
+            {textoEstado(estado)}
+          </div>
+          <button
+            className="sidebar-accion"
+            onClick={() => syncService.sync()}
+            disabled={!estado?.online || estado?.syncing}
+          >
+            <RefreshCw size={16} /> Sincronizar ahora
+          </button>
+
+          <div className="sidebar-usuario">
+            <div className="sidebar-usuario-nombre">{nombreVisible(usuario)}</div>
+            <div className="sidebar-usuario-cargo">{usuario?.cargo || "Médico"}</div>
+          </div>
+          <NavLink to="/cuenta/password" className="sidebar-accion">
+            <KeyRound size={16} /> Cambiar contraseña
+          </NavLink>
+          <button className="sidebar-accion sidebar-salir" onClick={salir} disabled={saliendo}>
+            <LogOut size={16} /> {saliendo ? "Cerrando…" : "Cerrar sesión"}
+          </button>
+        </div>
       </aside>
     </>
   );

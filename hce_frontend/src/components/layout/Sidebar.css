@@ -40,7 +40,7 @@
   align-items: center;
   gap: 12px;
   padding: 14px 16px;
-  margin-bottom: 20px;
+  margin-bottom: 10px;
   border-radius: 8px;
   text-decoration: none;
   color: white;
@@ -113,4 +113,86 @@
     background: rgba(0, 0, 0, 0.4);
     z-index: 900;
   }
+}
+
+/* ===== PIE: SINCRONIZACIÓN Y CUENTA ===== */
+.sidebar nav {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.sidebar-footer {
+  border-top: 1px solid rgba(255, 255, 255, 0.15);
+  padding-top: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sync-estado {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 4px 8px;
+}
+
+.sync-punto {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background-color: #adb5bd;
+  flex-shrink: 0;
+}
+
+.sync-ok .sync-punto { background-color: #2ecc71; }
+.sync-pendiente .sync-punto { background-color: #f1c40f; }
+.sync-error .sync-punto { background-color: #e74c3c; }
+.sync-error { color: #ffb3ab; }
+
+.sidebar-accion {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: white;
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.sidebar-accion:hover:not(:disabled),
+.sidebar-accion.active {
+  background-color: rgba(255, 255, 255, 0.1);
+  color: white;
+}
+
+.sidebar-accion:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.sidebar-salir { color: #ffb3ab; }
+
+.sidebar-usuario {
+  padding: 8px 10px 2px;
+}
+
+.sidebar-usuario-nombre {
+  font-weight: 700;
+  font-size: 0.92rem;
+  line-height: 1.2;
+}
+
+.sidebar-usuario-cargo {
+  font-size: 0.78rem;
+  opacity: 0.75;
+  text-transform: capitalize;
 }

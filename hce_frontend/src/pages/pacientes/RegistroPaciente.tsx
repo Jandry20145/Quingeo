@@ -237,6 +237,9 @@ export default function RegistroPaciente() {
     const paciente = {
       id: nuevoId,
       cedula, tipoIdentificacion, nombres: nombresPaciente, apellidos: apellidosPaciente,
+      // Se conservan por separado para enviarlos al servidor sin tener que adivinar el corte.
+      primerNombre: primerNombre.trim(), segundoNombre: segundoNombre.trim(),
+      apellidoPaterno: primerApellido.trim(), apellidoMaterno: segundoApellido.trim(),
       fechaCreacion, fechaNacimiento,
       edad: edad ? `${edad.años} años, ${edad.meses} meses` : '',
       sexo, grupoEtnico, provincia, canton, parroquia, tipoSangre,

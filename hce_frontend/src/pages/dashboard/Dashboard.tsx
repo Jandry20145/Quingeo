@@ -1,4 +1,3 @@
-/// <reference types="react" />
 import { useEffect, useState } from 'react';
 
 import { db } from '../../db/db';

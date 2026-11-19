@@ -1,4 +1,3 @@
-/// <reference types="react" />
 import { useState, useMemo, useEffect } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { v4 as uuidv4 } from 'uuid';
@@ -168,8 +167,9 @@ export default function HistorialConsultas() {
         try {
             const consultaCompleta = {
                 id: location.state?.consultaAEditar?.id || uuidv4(),
-                fecha: new Date().toLocaleDateString(),
-                hora: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+                // Al editar se conserva la fecha y hora en que se atendió al paciente.
+                fecha: location.state?.consultaAEditar?.fecha || new Date().toLocaleDateString(),
+                hora: location.state?.consultaAEditar?.hora || new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
                 motivo: motivoConsulta,
                 enfermedadActual,
                 antecedentes: {
