@@ -1,6 +1,7 @@
 import { useEffect, useState, type Dispatch, type FC, type SetStateAction } from 'react';
 import { db } from '../../db/db';
 import { API_BASE_URL, handleUnauthorized } from '../../services/authSession';
+import type { Diagnostico, PlanFarmacologico, PlanNoFarmacologico, ResultadoExamen, TipoDiagnostico } from '../../models/Consulta';
 
 type EnfermedadCatalogo = {
   codigo: string;
@@ -20,37 +21,23 @@ interface Cie10AutocompleteProps {
   onChange: (value: Partial<DiagnosticoValue>) => void;
 }
 
-interface Props {
-  diagnosticoPrincipal: {
-    cie10: string;
-    descripcion: string;
-    tipo: 'Presuntivo' | 'Definitivo';
-  };
-  setDiagnosticoPrincipal: Dispatch<SetStateAction<any>>;
-  secundarios: any[];
-  setSecundarios: Dispatch<SetStateAction<any[]>>;
+export interface TabDiagnosticoProps {
+  diagnosticoPrincipal: Diagnostico;
+  setDiagnosticoPrincipal: Dispatch<SetStateAction<Diagnostico>>;
+  secundarios: Diagnostico[];
+  setSecundarios: Dispatch<SetStateAction<Diagnostico[]>>;
   estudios: string;
   setEstudios: (val: string) => void;
-  resultados: any[];
-  setResultados: Dispatch<SetStateAction<any[]>>;
-  planFarmacologico: {
-    esquema: string;
-    viaVenosa: string;
-    viaOral: string;
-  };
-  setPlanFarmacologico: Dispatch<SetStateAction<any>>;
-  planNoFarmacologico: {
-    hidratacion: boolean;
-    dieta: boolean;
-    oxigeno: boolean;
-    fisio: boolean;
-    otros: string;
-  };
-  setPlanNoFarmacologico: Dispatch<SetStateAction<any>>;
+  resultados: ResultadoExamen[];
+  setResultados: Dispatch<SetStateAction<ResultadoExamen[]>>;
+  planFarmacologico: PlanFarmacologico;
+  setPlanFarmacologico: Dispatch<SetStateAction<PlanFarmacologico>>;
+  planNoFarmacologico: PlanNoFarmacologico;
+  setPlanNoFarmacologico: Dispatch<SetStateAction<PlanNoFarmacologico>>;
   pronostico: string;
   setPronostico: (val: string) => void;
   proximaCita: string;
-  handleProximaCitaChange: (e: any) => void;
+  handleProximaCitaChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   referenciaHospital: boolean;
   setReferenciaHospital: (val: boolean) => void;
   motivoReferencia: string;
@@ -88,7 +75,7 @@ const buscarCie10Backend = async (query: string): Promise<EnfermedadCatalogo[]> 
   if (!Array.isArray(data)) return [];
 
   return data
-    .map((item: any) => ({ codigo: item.codigo || '', nombre: item.nombre || '' }))
+    .map((item: Partial<EnfermedadCatalogo>) => ({ codigo: item.codigo || '', nombre: item.nombre || '' }))
     .filter((item: EnfermedadCatalogo) => item.codigo || item.nombre);
 };
 
@@ -182,7 +169,7 @@ const Cie10Autocomplete: FC<Cie10AutocompleteProps> = ({ id, label, value, onCha
   );
 };
 
-export const TabDiagnostico: FC<Props> = ({
+export const TabDiagnostico: FC<TabDiagnosticoProps> = ({
   diagnosticoPrincipal,
   setDiagnosticoPrincipal,
   secundarios,
@@ -205,7 +192,7 @@ export const TabDiagnostico: FC<Props> = ({
   setMotivoReferencia,
   handleGuardar
 }) => {
-  const actualizarDiagnosticoPrincipal = (changes: Partial<Props['diagnosticoPrincipal']>) => {
+  const actualizarDiagnosticoPrincipal = (changes: Partial<TabDiagnosticoProps['diagnosticoPrincipal']>) => {
     setDiagnosticoPrincipal({ ...diagnosticoPrincipal, ...changes });
   };
 
@@ -220,7 +207,7 @@ export const TabDiagnostico: FC<Props> = ({
   };
 
   const agregarDiagnosticoSecundario = () => {
-    setSecundarios([...secundarios, { cie10: '', descripcion: '' }]);
+    setSecundarios([...secundarios, { cie10: '', descripcion: '', tipo: 'Presuntivo' }]);
   };
 
   return (
@@ -237,9 +224,9 @@ export const TabDiagnostico: FC<Props> = ({
             </div>
             <div className="col-md-3">
               <label className="small fw-bold text-uppercase text-primary mb-2">Tipo</label>
-              <select className="form-select fw-bold" value={diagnosticoPrincipal.tipo} onChange={(e) => setDiagnosticoPrincipal({ ...diagnosticoPrincipal, tipo: e.target.value })}>
-                <option value="Presuntivo">PRESUNTIVO</option>
-                <option value="Definitivo">DEFINITIVO</option>
+              <select className="form-select fw-bold" value={diagnosticoPrincipal.tipo} onChange={(e) => setDiagnosticoPrincipal({ ...diagnosticoPrincipal, tipo: e.target.value as TipoDiagnostico })}>
+                <option value="Presuntivo">Presuntivo</option>
+                <option value="Definitivo">Definitivo</option>
               </select>
             </div>
           </div>
@@ -328,7 +315,7 @@ export const TabDiagnostico: FC<Props> = ({
         <h6 className="text-primary fw-bold border-bottom pb-2">C. Plan Terapéutico</h6>
 
         <label className="small fw-bold mt-2">Manejo Farmacológico</label>
-        <textarea className="form-control form-control-sm mb-2" rows={2} value={planFarmacologico.esquema} onChange={(e) => setPlanFarmacologico({ ...planFarmacologico, esquema: e.target.value })} placeholder="Medicación detallada: fármaco, dosis, frecuencia, duración..." />
+        <textarea className="form-control form-control-sm mb-2" rows={2} value={planFarmacologico.esquema} onChange={(e) => setPlanFarmacologico({ ...planFarmacologico, esquema: e.target.value })} placeholder="Medicación detallada: fármaco, dosis, frecuencia, duración…" />
 
         <div className="row g-2 mb-3">
           <div className="col-6">
@@ -355,7 +342,7 @@ export const TabDiagnostico: FC<Props> = ({
               { key: 'fisio', label: 'Fisio' }
             ].map((item) => (
               <div className="form-check" key={item.key}>
-                <input className="form-check-input" type="checkbox" id={`check-${item.key}`} checked={(planNoFarmacologico as any)[item.key]} onChange={(e) => setPlanNoFarmacologico({ ...planNoFarmacologico, [item.key]: e.target.checked })} />
+                <input className="form-check-input" type="checkbox" id={`check-${item.key}`} checked={Boolean(planNoFarmacologico[item.key as keyof PlanNoFarmacologico])} onChange={(e) => setPlanNoFarmacologico({ ...planNoFarmacologico, [item.key]: e.target.checked })} />
                 <label className="form-check-label small fw-bold" htmlFor={`check-${item.key}`}>{item.label}</label>
               </div>
             ))}
@@ -390,9 +377,9 @@ export const TabDiagnostico: FC<Props> = ({
           <div className="col-md-4">
             <label className="small fw-bold text-primary text-uppercase">Pronóstico del Paciente</label>
             <select className="form-select border-primary fw-bold text-primary" value={pronostico} onChange={(e) => setPronostico(e.target.value)}>
-              <option value="Bueno">BUENO</option>
-              <option value="Reservado">RESERVADO</option>
-              <option value="Malo">MALO</option>
+              <option value="Bueno">Bueno</option>
+              <option value="Reservado">Reservado</option>
+              <option value="Malo">Malo</option>
             </select>
           </div>
 
@@ -403,7 +390,7 @@ export const TabDiagnostico: FC<Props> = ({
 
           <div className="col-md-4 text-end">
             <button type="button" className="btn btn-primary btn-lg w-100 fw-bold shadow-sm" onClick={handleGuardar}>
-              <i className="bi bi-cloud-check-fill me-2"></i> FINALIZAR Y GUARDAR CONSULTA
+              <i className="bi bi-cloud-check-fill me-2"></i> Finalizar y guardar consulta
             </button>
           </div>
         </div>

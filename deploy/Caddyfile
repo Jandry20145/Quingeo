@@ -1,0 +1,14 @@
+# Proxy HTTPS opcional delante de la aplicación (perfil "https" de docker-compose).
+#
+# Usa una autoridad de certificados propia de Caddy ("tls internal"): el navegador avisará
+# que el certificado no es de confianza hasta que se instale la raíz de Caddy en cada equipo
+# (ver docs/OPERACION.md). Para un dominio público con certificado real, cambie el nombre
+# de HTTPS_HOST por el dominio y quite la línea "tls internal".
+{$HTTPS_HOST:localhost} {
+	tls internal
+	encode gzip
+	# La API va directo al backend: Caddy pone la IP real del cliente en X-Forwarded-For
+	# (descarta la que envíe el cliente), así el bloqueo de login y la auditoría no se falsean.
+	reverse_proxy /api/* backend:8080
+	reverse_proxy frontend:80
+}

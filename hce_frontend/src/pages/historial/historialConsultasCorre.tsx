@@ -1,8 +1,6 @@
-/// <reference types="react" />
 import { useState, useMemo, useEffect } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { v4 as uuidv4 } from 'uuid';
-import type { Paciente } from '../../models/Paciente';
 
 import { AlertaAlergia } from './components/alertaAlergia';
 import { VistaIdentificacion } from './components/VistaIdentificacion';
@@ -12,9 +10,12 @@ import { TabsConsultaActual } from './components/TabsConsultaActual';
 import { obtenerPacientes, agregarConsulta, actualizarConsultaExistente } from '../../services/dbPacienteService';
 import { calcularIMC, obtenerZScore, calcularEdadMeses } from './medicaCalcular';
 
-type EstadoVacuna = 'Falta' | 'Aplicada';
+import type { EstadoVacuna } from './TabInmunizaciones';
+import type { Diagnostico, ExamenSegmentario, ResultadoExamen, SignosVitalesFormulario } from '../../models/Consulta';
+import type { Paciente } from '../../models/Paciente';
+import { fechaHoy, horaAhora } from '../../utils/fecha.utils';
 
-const signosVitalesIniciales = {
+const signosVitalesIniciales: SignosVitalesFormulario = {
     peso: '',
     talla: '',
     temperatura: '',
@@ -28,7 +29,7 @@ const signosVitalesIniciales = {
     aspectoGeneral: ''
 };
 
-const examenSegmentarioInicial = {
+const examenSegmentarioInicial: ExamenSegmentario = {
     aspecto: { Consciente: true, Alerta: true, Activo: true, Decaído: false },
     piel: { Ictericia: false, Cianosis: false, Rash: false, Normal: true },
     cabeza: { 'Fontanela Anterior': true, 'Fontanela Posterior': false, Adenopatías: false, Normal: true, Otros: false },
@@ -44,7 +45,7 @@ export default function HistorialConsultas() {
     const location = useLocation();
 
     const [tabActiva, setTabActiva] = useState('anamnesis');
-    const [pacienteActual, setPacienteActual] = useState<any>(null);
+    const [pacienteActual, setPacienteActual] = useState<Paciente | null>(null);
     const [bloquearAntecedentes, setBloquearAntecedentes] = useState(true);
 
     const [motivoConsulta, setMotivoConsulta] = useState('');
@@ -59,11 +60,11 @@ export default function HistorialConsultas() {
     const [checksComplicaciones, setChecksComplicaciones] = useState({ sdr: false, ictericia: false, sepsis: false, ninguna: true });
     const [descripcionComplicaciones, setDescripcionComplicaciones] = useState('');
 
-    const [enfermedadesCronicas, setEnfermedadesCronicas] = useState({ Asma: false, Diabetes: false, Cardiopatías: false, Epilepsia: false, Otros: false });
+    const [enfermedadesCronicas, setEnfermedadesCronicas] = useState<Record<string, boolean>>({ Asma: false, Diabetes: false, Cardiopatías: false, Epilepsia: false, Otros: false });
     const [hospitalizaciones, setHospitalizaciones] = useState({ tiene: false, descripcion: '', fecha: '' });
     const [cirugias, setCirugias] = useState({ tiene: false, descripcion: '', fecha: '' });
     const [alergias, setAlergias] = useState({ tiene: false, descripcion: '' });
-    const [familiares, setFamiliares] = useState({ HTA: false, Diabetes: false, Cáncer: false, Genéticas: false, Ninguna: false, Otros: false });
+    const [familiares, setFamiliares] = useState<Record<string, boolean>>({ HTA: false, Diabetes: false, Cáncer: false, Genéticas: false, Ninguna: false, Otros: false });
     const [descripcionCronicas, setDescripcionCronicas] = useState('');
     const [descripcionOtrasCronicas, setDescripcionOtrasCronicas] = useState('');
 
@@ -77,12 +78,12 @@ export default function HistorialConsultas() {
     });
 
     const [signosVitales, setSignosVitales] = useState(signosVitalesIniciales);
-    const [examenSegmentario, setExamenSegmentario] = useState<any>(examenSegmentarioInicial);
+    const [examenSegmentario, setExamenSegmentario] = useState<ExamenSegmentario>(examenSegmentarioInicial);
     const [evolucionClinica, setEvolucionClinica] = useState('');
-    const [diagnosticoPrincipal, setDiagnosticoPrincipal] = useState({ id: uuidv4(), cie10: '', descripcion: '', tipo: 'Presuntivo' as 'Presuntivo' | 'Definitivo' });
-    const [diagnosticosSecundarios, setDiagnosticosSecundarios] = useState<any[]>([]);
+    const [diagnosticoPrincipal, setDiagnosticoPrincipal] = useState<Diagnostico>({ id: uuidv4(), cie10: '', descripcion: '', tipo: 'Presuntivo' });
+    const [diagnosticosSecundarios, setDiagnosticosSecundarios] = useState<Diagnostico[]>([]);
     const [estudiosSolicitados, setEstudiosSolicitados] = useState('');
-    const [resultadosExamenes, setResultadosExamenes] = useState<any[]>([]);
+    const [resultadosExamenes, setResultadosExamenes] = useState<ResultadoExamen[]>([]);
     const [planFarmacologico, setPlanFarmacologico] = useState({ esquema: '', viaVenosa: '', viaOral: '' });
     const [planNoFarmacologico, setPlanNoFarmacologico] = useState({ hidratacion: false, dieta: false, oxigeno: false, fisio: false, otros: '' });
     const [pronostico, setPronostico] = useState('Bueno');
@@ -93,7 +94,7 @@ export default function HistorialConsultas() {
     useEffect(() => {
         const cargarPaciente = async () => {
             const lista = await obtenerPacientes();
-            const encontrado = lista.find((p: Paciente) => String(p.cedula) === String(cedula));
+            const encontrado = lista.find((p: Paciente) => (p.cedula && String(p.cedula) === String(cedula)) || p.uuidOffline === cedula);
             if (encontrado) {
                 setPacienteActual(encontrado);
                 const historia = encontrado.historiaClinica || [];
@@ -109,6 +110,8 @@ export default function HistorialConsultas() {
 
         const consultaEdicion = location.state?.consultaAEditar;
         if (consultaEdicion) {
+            // Carga única de la consulta que se va a editar al abrir la pantalla.
+            // eslint-disable-next-line react-hooks/set-state-in-effect
             setMotivoConsulta(consultaEdicion.motivo || '');
             setEnfermedadActual(consultaEdicion.enfermedadActual || '');
             setSignosVitales({ ...signosVitalesIniciales, ...(consultaEdicion.examenFisico?.vitales || {}) });
@@ -168,8 +171,9 @@ export default function HistorialConsultas() {
         try {
             const consultaCompleta = {
                 id: location.state?.consultaAEditar?.id || uuidv4(),
-                fecha: new Date().toLocaleDateString(),
-                hora: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+                // Al editar se conserva la fecha y hora en que se atendió al paciente.
+                fecha: location.state?.consultaAEditar?.fecha || fechaHoy(),
+                hora: location.state?.consultaAEditar?.hora || horaAhora(),
                 motivo: motivoConsulta,
                 enfermedadActual,
                 antecedentes: {
@@ -210,33 +214,28 @@ export default function HistorialConsultas() {
                 alert('Error: No se pudo guardar la consulta. Paciente no encontrado en la base de datos local.');
                 console.error('[ERROR] agregarConsulta retornó false. Paciente con cédula', cedula, 'no encontrado en IndexedDB.');
             }
-        } catch (error: any) {
+        } catch (error) {
             console.error('[ERROR] Error al guardar consulta:', error);
-            alert('Error al guardar la consulta: ' + (error.message || error));
+            alert('Error al guardar la consulta: ' + (error instanceof Error ? error.message : String(error)));
         }
     };
 
     return (
-        <div className="container-fluid p-0 bg-light" style={{ height: '100vh', overflowY: 'auto' }}>
-            <div className="bg-white text-dark p-2 border-bottom shadow-sm d-flex justify-content-between align-items-center sticky-top" style={{ zIndex: 1050 }}>
-                <div className="d-flex align-items-center px-2">
-                    <div className="bg-primary bg-opacity-10 rounded-circle me-3 d-flex align-items-center justify-content-center" style={{ width: '40px', height: '40px' }}>
-                        <i className="bi bi-clipboard2-pulse-fill text-primary fs-5"></i>
-                    </div>
-                    <div>
-                        <h5 className="m-0 fw-bold text-dark">Historia Clínica</h5>
-                        <small className="text-muted">Nueva Consulta - {pacienteActual?.nombres} {pacienteActual?.apellidos} {edadFormateada ? `(${edadFormateada})` : ''}</small>
-                    </div>
+        <div className="consulta">
+            <header className="consulta-barra">
+                <div className="min-w-0">
+                    <h1 className="h4 m-0">Historia clínica</h1>
+                    <p className="m-0 text-muted">Nueva consulta: {pacienteActual?.nombres} {pacienteActual?.apellidos} {edadFormateada ? `(${edadFormateada})` : ''}</p>
                 </div>
-                <div className="d-flex gap-2 pe-2">
-                    <button className="btn btn-outline-secondary px-3 fw-bold btn-sm" onClick={() => navigate(-1)}>
-                        <i className="bi bi-x-lg me-2"></i>CANCELAR
+                <div className="page-header-actions">
+                    <button type="button" className="btn btn-light" onClick={() => navigate(-1)}>
+                        <i className="bi bi-x-lg" aria-hidden="true"></i>Cancelar
                     </button>
-                    <button className="btn btn-primary px-3 fw-bold shadow-sm btn-sm" onClick={handleGuardar} id="btn-guardar-todo">
-                        <i className="bi bi-check2-all me-2"></i>GUARDAR TODO
+                    <button type="button" className="btn btn-primary" onClick={handleGuardar} id="btn-guardar-todo">
+                        <i className="bi bi-check2-all" aria-hidden="true"></i>Guardar todo
                     </button>
                 </div>
-            </div>
+            </header>
 
             <AlertaAlergia tiene={alergias.tiene} descripcion={alergias.descripcion} />
 

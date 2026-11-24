@@ -35,6 +35,9 @@ interface Props {
   setDescripcionComplicaciones: (val: string) => void;
 }
 
+// Texto visible de cada complicación (las claves son las que se guardan).
+const ETIQUETAS_COMPLICACIONES: Record<string, string> = { sdr: 'SDR', ictericia: 'Ictericia', sepsis: 'Sepsis', ninguna: 'Ninguna' };
+
 export const TabAntecedentesPerinatales: React.FC<Props> = ({
   isAntBlocked,
   productoGestacion,
@@ -58,7 +61,7 @@ export const TabAntecedentesPerinatales: React.FC<Props> = ({
   const [noRecuerdaTalla, setNoRecuerdaTalla] = React.useState(false);
   const [noRecuerdaApgar, setNoRecuerdaApgar] = React.useState(false);
 
-  // 🔥 TOTAL APGAR
+  // Total Apgar
   const totalApgar =
     Number(apgar.apariencia || 0) +
     Number(apgar.pulso || 0) +
@@ -68,11 +71,11 @@ export const TabAntecedentesPerinatales: React.FC<Props> = ({
 
   
 
-  // 🔥 CLASIFICACIÓN CLÍNICA
+  // Clasificación clínica
   const clasificacionApgar =
-    totalApgar >= 7 ? "NORMAL" :
-    totalApgar >= 4 ? "INTERMEDIO" :
-    "BAJO (REANIMACIÓN INMEDIATA)";
+    totalApgar >= 7 ? "Normal" :
+    totalApgar >= 4 ? "Intermedio" :
+    "Bajo (reanimación inmediata)";
 
   const colorApgar =
     totalApgar >= 7 ?  "bg-success" :
@@ -212,12 +215,12 @@ export const TabAntecedentesPerinatales: React.FC<Props> = ({
               <input className="form-check-input" type="checkbox" checked={val}
                 onChange={e => handleComplicacionChange(key as keyof ComplicacionesType, e.target.checked)}
                 disabled={isAntBlocked} />
-              <label className="form-check-label small">{key.toUpperCase()}</label>
+              <label className="form-check-label small">{ETIQUETAS_COMPLICACIONES[key] ?? key}</label>
             </div>
           ))}
         </div>
         <textarea className="form-control" disabled={isAntBlocked || checksComplicaciones.ninguna} rows={2}
-          placeholder="Descripción opcional..." value={descripcionComplicaciones}
+          placeholder="Descripción opcional…" value={descripcionComplicaciones}
           onChange={e => setDescripcionComplicaciones(e.target.value)} />
       </div>
     </div>

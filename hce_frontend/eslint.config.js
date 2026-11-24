@@ -19,5 +19,9 @@ export default defineConfig([
       ecmaVersion: 2020,
       globals: globals.browser,
     },
+    rules: {
+      // Los tipos explícitos son obligatorios: un 'any' necesita una excepción comentada.
+      '@typescript-eslint/no-explicit-any': 'error',
+    },
   },
 ])

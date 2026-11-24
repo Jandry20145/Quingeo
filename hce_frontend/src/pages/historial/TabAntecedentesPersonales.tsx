@@ -1,3 +1,25 @@
+import type { Dispatch, SetStateAction } from 'react';
+
+type Antecedente = { tiene: boolean; descripcion: string; fecha: string };
+
+export interface TabAntecedentesPersonalesProps {
+    isAntBlocked: boolean;
+    enfermedadesCronicas: Record<string, boolean>;
+    setEnfermedadesCronicas: Dispatch<SetStateAction<Record<string, boolean>>>;
+    hospitalizaciones: Antecedente;
+    setHospitalizaciones: Dispatch<SetStateAction<Antecedente>>;
+    cirugias: Antecedente;
+    setCirugias: Dispatch<SetStateAction<Antecedente>>;
+    alergias: { tiene: boolean; descripcion: string };
+    setAlergias: Dispatch<SetStateAction<{ tiene: boolean; descripcion: string }>>;
+    familiares: Record<string, boolean>;
+    setFamiliares: Dispatch<SetStateAction<Record<string, boolean>>>;
+    descripcionCronicas: string;
+    setDescripcionCronicas: (valor: string) => void;
+    descripcionOtrasCronicas: string;
+    setDescripcionOtrasCronicas: (valor: string) => void;
+}
+
 export const TabAntecedentesPersonales = ({ 
     isAntBlocked, enfermedadesCronicas, setEnfermedadesCronicas, 
     hospitalizaciones, setHospitalizaciones,
@@ -6,7 +28,7 @@ export const TabAntecedentesPersonales = ({
     familiares, setFamiliares,
     descripcionCronicas, setDescripcionCronicas,
     descripcionOtrasCronicas, setDescripcionOtrasCronicas
-}: any) => {
+}: TabAntecedentesPersonalesProps) => {
 
     // Obtener fecha actual en formato YYYY-MM-DD para el max del input date
     const today = new Date().toISOString().split('T')[0];
@@ -14,7 +36,7 @@ export const TabAntecedentesPersonales = ({
     const handleFamiliaresChange = (key: string) => {
         // Si selecciona 'Ninguna', desmarcamos el resto
         if (key === 'Ninguna') {
-            const resetFamiliares = Object.keys(familiares).reduce((acc: any, curr) => {
+            const resetFamiliares = Object.keys(familiares).reduce<Record<string, boolean>>((acc, curr) => {
                 acc[curr] = curr === 'Ninguna' ? !familiares['Ninguna'] : false;
                 return acc;
             }, {});

@@ -21,6 +21,21 @@ public class ConsultaMapper {
 
         Consulta entity = new Consulta();
         // El idConsulta NO se setea (es AutoIncrement)
+        entity.setUuidOffline(dto.getUuidOffline());
+        entity.setUsuarioMedico(dto.getUsuario()); // usuario -> usuarioMedico
+        copiarDatos(dto, entity, paciente, planMapper, estudioMapper);
+        return entity;
+    }
+
+    /**
+     * Copia los datos clínicos del DTO sobre una consulta nueva o ya existente.
+     * No toca el id, el uuid ni el médico que la registró.
+     */
+    public static void copiarDatos(ConsultaDTO dto, Consulta entity, Paciente paciente,
+            ec.gob.salud.hce.backend.mapper.PlanTerapeuticoMapper planMapper,
+            ec.gob.salud.hce.backend.mapper.EstudioLaboratorioMapper estudioMapper) {
+        entity.getPlanes().clear();
+        entity.getEstudios().clear();
 
         entity.setPaciente(paciente);
         entity.setFechaConsulta(dto.getFecha());
@@ -38,7 +53,6 @@ public class ConsultaMapper {
 
         entity.setDiagnosticoPrincipal(dto.getDiagnosticoTexto());
         entity.setTipoDiagnostico(dto.getTipoDiagnostico());
-        entity.setUsuarioMedico(dto.getUsuario()); // usuario -> usuarioMedico
 
         // D-5: Referencia médica
         entity.setReferenciaHospital(dto.getReferenciaHospital());
@@ -66,8 +80,6 @@ public class ConsultaMapper {
                 entity.getEstudios().add(estudio);
             });
         }
-
-        return entity;
     }
 
     /**
@@ -82,6 +94,7 @@ public class ConsultaMapper {
 
         ConsultaDTO dto = new ConsultaDTO();
         dto.setIdConsulta(entity.getIdConsulta());
+        dto.setUuidOffline(entity.getUuidOffline());
         dto.setIdPaciente(entity.getPaciente() != null ? entity.getPaciente().getIdPaciente() : null);
 
         dto.setFecha(entity.getFechaConsulta());
