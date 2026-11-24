@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useCallback, useState, useEffect } from 'react';
 import { KeyRound } from 'lucide-react';
 
 interface Usuario {
@@ -8,6 +8,8 @@ interface Usuario {
   apellidos: string;
   cargo: string;
 }
+
+const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
 export default function AdminUsuarios() {
   const [usuarios, setUsuarios] = useState<Usuario[]>([]);
@@ -21,8 +23,6 @@ export default function AdminUsuarios() {
     apellidos: '',
     cargo: 'medico'
   });
-
-  const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
   // Restablecer la contraseña de un usuario que la olvidó
   const [restablecer, setRestablecer] = useState<Usuario | null>(null);
@@ -66,7 +66,7 @@ export default function AdminUsuarios() {
     }
   };
 
-  const cargarUsuarios = async () => {
+  const cargarUsuarios = useCallback(async () => {
     try {
       const response = await fetch(`${API_BASE_URL}/admin/usuarios`, {
         credentials: 'include'
@@ -74,16 +74,16 @@ export default function AdminUsuarios() {
       if (!response.ok) throw new Error('Error al cargar usuarios');
       const data = await response.json();
       setUsuarios(data);
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
     } finally {
       setCargando(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     cargarUsuarios();
-  }, []);
+  }, [cargarUsuarios]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -106,8 +106,8 @@ export default function AdminUsuarios() {
       alert('Usuario creado con éxito');
       setNuevoUsuario({ username: '', password: '', nombres: '', apellidos: '', cargo: 'medico' });
       cargarUsuarios();
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
     }
   };
 

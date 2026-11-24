@@ -3,6 +3,7 @@ import { Search, UserPlus } from 'lucide-react';
 
 import { db } from '../../db/db';
 import type { Paciente } from '../../models/Paciente';
+import { fechaHoy, fechaISO } from '../../utils/fecha.utils';
 
 export default function Dashboard() {
   const [nombreUsuario, setNombreUsuario] = useState('');
@@ -28,7 +29,7 @@ export default function Dashboard() {
     const cargarMetricas = async () => {
       try {
         const todosPacientes = await db.pacientes.toArray();
-        const hoy = new Date().toLocaleDateString();
+        const hoy = fechaISO(fechaHoy());
 
         let countConsultasHoy = 0;
         let countAlertas = 0;
@@ -36,7 +37,7 @@ export default function Dashboard() {
         todosPacientes.forEach((p: Paciente) => {
           // Contar consultas de hoy
           if (p.historiaClinica && Array.isArray(p.historiaClinica)) {
-            const hoyConsultas = p.historiaClinica.filter((c: any) => c.fecha === hoy);
+            const hoyConsultas = p.historiaClinica.filter(c => fechaISO(c.fecha) === hoy);
             countConsultasHoy += hoyConsultas.length;
           }
 

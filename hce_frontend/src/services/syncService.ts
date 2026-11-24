@@ -55,7 +55,7 @@ class SyncService {
     }
 
     async getStatus(): Promise<SyncStatus> {
-        const lastSync = await dbHelpers.getMetadata('lastSyncTimestamp');
+        const lastSync = await dbHelpers.getMetadata<number>('lastSyncTimestamp');
         const pendingItems = await dbHelpers.getPendingSyncItems();
         const rejectedItems = await dbHelpers.getRejectedSyncItems();
 
@@ -94,7 +94,7 @@ class SyncService {
 
             // Descarga incremental solo si ya hay datos locales sobre los que aplicarla.
             const desde = (await db.pacientes.count()) > 0
-                ? await dbHelpers.getMetadata('serverSyncTime')
+                ? await dbHelpers.getMetadata<string>('serverSyncTime')
                 : undefined;
             const url = desde
                 ? `${API_BASE_URL}/sync/down?since=${encodeURIComponent(desde)}`
@@ -176,6 +176,10 @@ class SyncService {
                 filiacion = {
                     ...(local?.filiacion ?? {}),
                     nombreResponsable: [p.tutor.primerNombre, p.tutor.segundoNombre, p.tutor.primerApellido, p.tutor.segundoApellido].filter(Boolean).join(' ').trim(),
+                    primerNombre: p.tutor.primerNombre ?? '',
+                    segundoNombre: p.tutor.segundoNombre ?? '',
+                    primerApellido: p.tutor.primerApellido ?? '',
+                    segundoApellido: p.tutor.segundoApellido ?? '',
                     parentesco: p.tutor.parentesco,
                     telefonoContacto: p.tutor.telefono,
                     domicilioActual: p.tutor.direccion

@@ -2,11 +2,14 @@ import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { ArrowLeft, Plus, Printer } from "lucide-react";
 import { buscarPacientePorCedula } from "../../services/dbPacienteService";
+import type { Consulta, Diagnostico } from "../../models/Consulta";
+import type { Paciente } from "../../models/Paciente";
+import { fechaHoy } from "../../utils/fecha.utils";
 
 export default function VerHistorialCompleto() {
     const { cedula } = useParams();
     const navigate = useNavigate();
-    const [paciente, setPaciente] = useState<any>(null);
+    const [paciente, setPaciente] = useState<Paciente | null>(null);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
@@ -35,7 +38,7 @@ export default function VerHistorialCompleto() {
         );
     }
 
-    if (!cedula || (cedula && !paciente)) {
+    if (!cedula || !paciente) {
         return (
             <div className="registro-vacio">
                 <h1 className="h4">Paciente no encontrado</h1>
@@ -45,7 +48,7 @@ export default function VerHistorialCompleto() {
         );
     }
 
-    const formatearEdad = (edad: any) => {
+    const formatearEdad = (edad: Paciente['edad']) => {
         if (!edad) return "No registrada";
         if (typeof edad === 'object') {
             return `${edad.años || 0} años, ${edad.meses || 0} meses`;
@@ -57,8 +60,8 @@ export default function VerHistorialCompleto() {
         ? [...paciente.historiaClinica].reverse()
         : [];
 
-    const obtenerDiagnosticos = (consulta: any) => {
-        const diagnosticos = [];
+    const obtenerDiagnosticos = (consulta: Consulta) => {
+        const diagnosticos: Array<Partial<Diagnostico>> = [];
         if (consulta.diagnostico?.principal?.descripcion) {
             diagnosticos.push(consulta.diagnostico.principal);
         }
@@ -68,14 +71,14 @@ export default function VerHistorialCompleto() {
         return diagnosticos;
     };
 
-    const obtenerPlan = (consulta: any) => {
+    const obtenerPlan = (consulta: Consulta) => {
         const planFarmacologico = consulta.diagnostico?.plan?.farmacologico?.esquema;
         const planNoFarmacologico = consulta.diagnostico?.plan?.noFarmacologico?.otros;
         return [planFarmacologico, planNoFarmacologico].filter(Boolean).join(' | ') || "No registrado";
     };
 
     // --- NUEVO: Obtener fecha de creación (si no existe en el objeto, usamos una por defecto o la actual) ---
-    const fechaCreacion = paciente.fechaCreacion || new Date().toLocaleDateString();
+    const fechaCreacion = paciente.fechaCreacion || fechaHoy();
 
     return (
         <div className="expediente">
@@ -112,7 +115,7 @@ export default function VerHistorialCompleto() {
 
             {historialOrdenado.length > 0 ? (
                 <ol className="linea-tiempo">
-                    {historialOrdenado.map((consulta: any, index: number) => (
+                    {historialOrdenado.map((consulta, index) => (
                         <li key={consulta.id || index} className="linea-tiempo-item">
                             <div className="linea-tiempo-fecha">
                                 <span className="dato">{consulta.fecha}</span>
@@ -125,7 +128,7 @@ export default function VerHistorialCompleto() {
                                     <dt>Diagnóstico</dt>
                                     <dd>
                                         {obtenerDiagnosticos(consulta).length > 0 ? (
-                                            obtenerDiagnosticos(consulta).map((d: any, i: number) => (
+                                            obtenerDiagnosticos(consulta).map((d, i) => (
                                                 <span key={i} className="diagnostico">{d.descripcion} {d.cie10 ? `(${d.cie10})` : ''}</span>
                                             ))
                                         ) : <span className="text-muted">Sin diagnóstico CIE-10</span>}

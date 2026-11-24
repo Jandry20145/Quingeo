@@ -1,4 +1,21 @@
-export const TabDesarrolloPsicomotor = ({ isAntBlocked, desarrollo, setDesarrollo, alimentacion, setAlimentacion }: any) => (
+import type { Dispatch, SetStateAction } from 'react';
+
+export interface Desarrollo { sostenCefalico: string; sedestacion: string; deambulacion: string; lenguaje: string; desconoce: boolean }
+export interface Alimentacion {
+    lactancia: { checked: boolean; duracion: string };
+    formula: { checked: boolean; tipo: string };
+    ablactacion: { checked: boolean; edadInicio: string };
+}
+
+export interface TabDesarrolloPsicomotorProps {
+    isAntBlocked: boolean;
+    desarrollo: Desarrollo;
+    setDesarrollo: Dispatch<SetStateAction<Desarrollo>>;
+    alimentacion: Alimentacion;
+    setAlimentacion: Dispatch<SetStateAction<Alimentacion>>;
+}
+
+export const TabDesarrolloPsicomotor = ({ isAntBlocked, desarrollo, setDesarrollo, alimentacion, setAlimentacion }: TabDesarrolloPsicomotorProps) => (
     <div className="row g-3 w-100 m-0 p-2">
         <div className="col-12 border-bottom pb-2 mb-2">
             <h6 className="fw-bold text-primary m-0 d-flex justify-content-between">

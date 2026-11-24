@@ -83,8 +83,4 @@ Cada cambio de esquema va en un archivo nuevo `V<n>__descripcion.sql` dentro de
 `backend-hce/src/main/resources/db/migration/`. Las migraciones ya aplicadas no se editan.
 El modelo está descrito en [docs/MAPEO_BD_ER.md](docs/MAPEO_BD_ER.md).
 
-## Limitaciones conocidas
-
-- **Tipos:** quedan usos de `any` en las pantallas clínicas (avisos de ESLint).
-
 Los documentos de etapas anteriores del proyecto están en `docs/historico/`.

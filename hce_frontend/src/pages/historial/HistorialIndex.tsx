@@ -2,10 +2,11 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FolderOpen, Search } from 'lucide-react';
 import { idRutaPaciente, obtenerPacientes } from '../../services/dbPacienteService';
+import type { Paciente } from '../../models/Paciente';
 
 export default function HistorialIndex() {
     const navigate = useNavigate();
-    const [pacientes, setPacientes] = useState<any[]>([]);
+    const [pacientes, setPacientes] = useState<Paciente[]>([]);
     const [loading, setLoading] = useState(true);
     const [busqueda, setBusqueda] = useState("");
 

@@ -1,8 +1,9 @@
 import { db, dbHelpers } from '../db/db';
 import type { CatalogoItem } from '../db/db';
-import type { Paciente } from '../models/Paciente';
+import type { Filiacion, Paciente } from '../models/Paciente';
 import { API_BASE_URL, getUsuarioActual, handleUnauthorized } from './authSession';
 import { partirNombre } from '../utils/nombres.utils';
+import type { Consulta } from '../models/Consulta';
 
 type PacienteBackendPayload = {
     idPaciente?: number;
@@ -13,7 +14,7 @@ type PacienteBackendPayload = {
     cedula: string;
     tipoIdentificacion?: string;
     tipoSangre?: string;
-    anioEscolar?: string;
+    anioEscolar?: string | null;
     fechaNacimiento?: string;
     sexo?: string;
     idGrupoEtnico?: number;
@@ -38,14 +39,29 @@ type PacienteBackendPayload = {
     };
 };
 
-function splitPersonName(value?: string) {
-    const parts = value?.trim().split(/\s+/).filter(Boolean) ?? [];
-    return {
-        primerNombre: parts[0] ?? '',
-        segundoNombre: parts[1] ?? '',
-        primerApellido: parts[2] ?? '',
-        segundoApellido: parts.slice(3).join(' ')
-    };
+/**
+ * Nombre del responsable en sus cuatro partes. Usa las partes guardadas por separado; si
+ * solo hay el nombre completo, lo reparte según el número de palabras:
+ * "Rosa Pérez" → nombre y apellido; "Rosa Pérez Lema" → nombre y dos apellidos;
+ * "Rosa María Pérez Lema" → dos nombres y dos apellidos.
+ */
+export function nombreResponsable(filiacion?: Filiacion | null) {
+    if (filiacion?.primerNombre || filiacion?.primerApellido) {
+        return {
+            primerNombre: filiacion.primerNombre ?? '',
+            segundoNombre: filiacion.segundoNombre ?? '',
+            primerApellido: filiacion.primerApellido ?? '',
+            segundoApellido: filiacion.segundoApellido ?? ''
+        };
+    }
+    const parts = filiacion?.nombreResponsable?.trim().split(/\s+/).filter(Boolean) ?? [];
+    if (parts.length <= 2) {
+        return { primerNombre: parts[0] ?? '', segundoNombre: '', primerApellido: parts[1] ?? '', segundoApellido: '' };
+    }
+    if (parts.length === 3) {
+        return { primerNombre: parts[0], segundoNombre: '', primerApellido: parts[1], segundoApellido: parts[2] };
+    }
+    return { primerNombre: parts[0], segundoNombre: parts[1], primerApellido: parts[2], segundoApellido: parts.slice(3).join(' ') };
 }
 
 async function findCatalogoByNombre(tipo: string, nombre?: string, parentId?: number): Promise<CatalogoItem | undefined> {
@@ -62,7 +78,7 @@ async function findCatalogoByNombre(tipo: string, nombre?: string, parentId?: nu
 export async function mapPacienteFrontendToBackend(paciente: Paciente): Promise<PacienteBackendPayload> {
     const nombres = partirNombre(paciente.nombres);
     const apellidos = partirNombre(paciente.apellidos);
-    const tutor = splitPersonName(paciente.filiacion?.nombreResponsable);
+    const tutor = nombreResponsable(paciente.filiacion);
 
     const provincia = await findCatalogoByNombre('provincia', paciente.provincia);
     const canton = await findCatalogoByNombre('canton', paciente.canton, provincia ? Number(provincia.codigo) : undefined);
@@ -136,7 +152,7 @@ async function postPacienteToBackend(paciente: Paciente): Promise<number | undef
     const mappings = await response.json();
     if (!Array.isArray(mappings)) return undefined;
 
-    const mapping = mappings.find((item: any) => item.uuidOffline === paciente.uuidOffline);
+    const mapping = (mappings as Array<{ uuidOffline?: string; newId?: number }>).find(item => item.uuidOffline === paciente.uuidOffline);
     return mapping?.newId;
 }
 
@@ -189,7 +205,7 @@ export async function registrarPaciente(paciente: Paciente): Promise<Paciente> {
     return pacienteParaGuardar;
 }
 
-export async function agregarConsulta(cedula: string, nuevaConsulta: any): Promise<boolean> {
+export async function agregarConsulta(cedula: string, nuevaConsulta: Consulta): Promise<boolean> {
     const paciente = await dbHelpers.getPaciente(cedula);
     if (!paciente) return false;
 
@@ -215,11 +231,11 @@ export async function agregarConsulta(cedula: string, nuevaConsulta: any): Promi
     return true;
 }
 
-export async function actualizarConsultaExistente(cedula: string, consultaEditada: any): Promise<boolean> {
+export async function actualizarConsultaExistente(cedula: string, consultaEditada: Consulta): Promise<boolean> {
     const paciente = await dbHelpers.getPaciente(cedula);
     if (!paciente || !Array.isArray(paciente.historiaClinica)) return false;
 
-    const index = paciente.historiaClinica.findIndex((consulta: any) => consulta.id === consultaEditada.id);
+    const index = paciente.historiaClinica.findIndex(consulta => consulta.id === consultaEditada.id);
     if (index === -1) return false;
 
     const historiaClinica = [...paciente.historiaClinica];

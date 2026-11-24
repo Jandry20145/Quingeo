@@ -60,8 +60,8 @@ export default function Login() {
 
       navigate('/dashboard');
 
-    } catch (err: any) {
-      setError(err.message || 'Error de conexión');
+    } catch (err) {
+      setError(err instanceof Error && err.message ? err.message : 'Error de conexión');
     } finally {
       setCargando(false);
     }

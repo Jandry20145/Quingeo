@@ -4,6 +4,7 @@ import { v4 as uuidv4 } from "uuid";
 import { useToast } from "../../contexts/ToastContext";
 import { dbHelpers, db } from "../../db/db";
 import { syncService } from "../../services/syncService";
+import type { CatalogoItem } from "../../db/db";
 
 export default function RegistroPaciente() {
   const [activeTab, setActiveTab] = useState<'identificacion' | 'filiacion'>('identificacion');
@@ -132,14 +133,14 @@ export default function RegistroPaciente() {
   };
 
   // LISTAS DESDE CATÁLOGOS LOCALES
-  const [provincias, setProvincias] = useState<any[]>([]);
-  const [cantonesList, setCantonesList] = useState<any[]>([]);
-  const [parroquiasList, setParroquiasList] = useState<any[]>([]);
-  const [etnias, setEtnias] = useState<any[]>([]);
-  const [sexos, setSexos] = useState<any[]>([]);
-  const [tiposSangreList, setTiposSangreList] = useState<any[]>([]);
-  const [parentescosList, setParentescosList] = useState<any[]>([]);
-  const [nivelesEducativosList, setNivelesEducativosList] = useState<any[]>([]);
+  const [provincias, setProvincias] = useState<CatalogoItem[]>([]);
+  const [cantonesList, setCantonesList] = useState<CatalogoItem[]>([]);
+  const [parroquiasList, setParroquiasList] = useState<CatalogoItem[]>([]);
+  const [etnias, setEtnias] = useState<CatalogoItem[]>([]);
+  const [sexos, setSexos] = useState<CatalogoItem[]>([]);
+  const [tiposSangreList, setTiposSangreList] = useState<CatalogoItem[]>([]);
+  const [parentescosList, setParentescosList] = useState<CatalogoItem[]>([]);
+  const [nivelesEducativosList, setNivelesEducativosList] = useState<CatalogoItem[]>([]);
 
   useEffect(() => {
     const cargarCatalogos = async () => {
@@ -173,7 +174,7 @@ export default function RegistroPaciente() {
   // VALIDACIÓN
   const [errores, setErrores] = useState<Record<string, string>>({});
   const validarFormulario = () => {
-    const e: any = {};
+    const e: Record<string, string> = {};
 
     // Validación de Identificación
     if (!cedula.trim()) e.cedula = 'Requerido';
@@ -244,13 +245,15 @@ export default function RegistroPaciente() {
       anioEscolar: (edad && edad.años < 25) ? anioEscolar : null,
       filiacion: {
         nombreResponsable: nombreCompletoResponsable,
+        primerNombre: primerNombreRes.trim(), segundoNombre: segundoNombreRes.trim(),
+        primerApellido: primerApellidoRes.trim(), segundoApellido: segundoApellidoRes.trim(),
         parentesco, telefonoContacto, nivelEducativoResponsable,
         domicilioActual, provincia: provinciaRes, canton: cantonRes, parroquia: parroquiaRes
       },
       historiaClinica: []
     };
     try {
-      await registrarPaciente(paciente as any);
+      await registrarPaciente(paciente);
 
       // Mostrar notificación con contador de pacientes pendientes
       const pendingItems = await dbHelpers.getPendingSyncItems();
@@ -260,8 +263,8 @@ export default function RegistroPaciente() {
         showSuccessToast('Paciente registrado correctamente');
       }
 
-    } catch (err: any) {
-      alert(err.message);
+    } catch (err) {
+      alert(err instanceof Error ? err.message : String(err));
     } finally {
       setGuardando(false);
     }

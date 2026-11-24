@@ -10,7 +10,7 @@ const consultaLocal = {
   usuario: 'medico.prueba',
   signosVitales: { peso: '15.2', talla: '98', temperatura: '38.5', fc: '110', fr: '24', spo2: '97' },
   diagnostico: {
-    principal: { cie10: 'J00', descripcion: 'Rinofaringitis aguda', tipo: 'Definitivo' },
+    principal: { cie10: 'J00', descripcion: 'Rinofaringitis aguda', tipo: 'Definitivo' as const },
     resultados: [{ examen: 'Hemograma', tipo: 'Laboratorio', resultado: 'Normal' }],
     plan: {
       farmacologico: { esquema: 'Paracetamol', viaOral: '5 ml cada 8 h' },
@@ -93,14 +93,14 @@ describe('mapConsultaBackendToFrontend', () => {
     const local = mapConsultaBackendToFrontend(delServidor)
     expect(local.id).toBe('consulta-9')
     expect(local.signosVitales).toMatchObject({ peso: 15.2, talla: 98, spo2: 97 })
-    expect(local.diagnostico.principal.tipo).toBe('Definitivo')
+    expect(local.diagnostico?.principal?.tipo).toBe('Definitivo')
     expect(local.sincronizado).toBe(true)
   })
 
   it('con respaldo JSON conserva el id local, para no duplicar la consulta al descargar', () => {
     const local = mapConsultaBackendToFrontend({ ...delServidor, jsonCompleto: consultaLocal })
     expect(local.id).toBe('consulta-local-1')
-    expect(local.diagnostico.principal.cie10).toBe('J00')
+    expect(local.diagnostico?.principal?.cie10).toBe('J00')
     expect(local.referenciaHospital).toBe(true)
   })
 })

@@ -1,18 +1,20 @@
 import type { Dispatch, FC, SetStateAction } from 'react';
+import type { ExamenSegmentario, Medida, SeccionSegmentario, SignosVitalesFormulario } from '../../models/Consulta';
+import type { Paciente } from '../../models/Paciente';
 import { calcularEdadMeses } from './medicaCalcular';
 
-interface Props {
-  signosVitales: any;
-  setSignosVitales: Dispatch<SetStateAction<any>>;
-  examenSegmentario: any;
-  setExamenSegmentario: Dispatch<SetStateAction<any>>;
-  zPesoEdad: any;
-  zTallaEdad: any;
-  zIMCEdad: any;
-  resultadoIMC?: any;
+export interface TabExamenFisicoProps {
+  signosVitales: SignosVitalesFormulario;
+  setSignosVitales: Dispatch<SetStateAction<SignosVitalesFormulario>>;
+  examenSegmentario: ExamenSegmentario;
+  setExamenSegmentario: Dispatch<SetStateAction<ExamenSegmentario>>;
+  zPesoEdad: Medida;
+  zTallaEdad: Medida;
+  zIMCEdad: Medida;
+  resultadoIMC?: Medida;
   evolucionClinica: string;
   setEvolucionClinica: (val: string) => void;
-  paciente: any;
+  paciente: Paciente | null;
 }
 
 const calcularAspectoGlasgow = (puntaje: number): string => {
@@ -21,7 +23,7 @@ const calcularAspectoGlasgow = (puntaje: number): string => {
   return 'Activo';
 };
 
-export const TabExamenFisico: FC<Props> = ({
+export const TabExamenFisico: FC<TabExamenFisicoProps> = ({
   signosVitales,
   setSignosVitales,
   examenSegmentario,
@@ -34,17 +36,17 @@ export const TabExamenFisico: FC<Props> = ({
   setEvolucionClinica,
   paciente: _paciente
 }) => {
-  const renderValue = (val: any) => {
+  const renderValue = (val: Medida | string | number | null | undefined) => {
     if (val === null || val === undefined) return '0.00';
     if (typeof val === 'object') return val.valor ?? '0.00';
-    const num = parseFloat(val);
+    const num = parseFloat(String(val));
     return Number.isNaN(num) ? '0.00' : num.toFixed(2);
   };
 
   const edadMeses = _paciente?.fechaNacimiento ? calcularEdadMeses(_paciente.fechaNacimiento) : 0;
   const isCampoDisabled = (id: string) => id === 'perimetroCefalico' ? edadMeses < 24 || edadMeses > 36 : false;
 
-  const toggleSegmentario = (grupo: string, item: string) => {
+  const toggleSegmentario = (grupo: SeccionSegmentario, item: string) => {
     setExamenSegmentario({
       ...examenSegmentario,
       [grupo]: {
@@ -61,8 +63,8 @@ export const TabExamenFisico: FC<Props> = ({
     });
   };
 
-  const CurvaZGrafica = ({ valor }: { valor: any }) => {
-    const v = parseFloat(valor?.valor || valor || 0);
+  const CurvaZGrafica = ({ valor }: { valor: Medida | string | number | undefined }) => {
+    const v = parseFloat(String(typeof valor === 'object' ? valor.valor : (valor ?? 0)));
     const posicion = Math.min(Math.max(((v + 3) / 6) * 100, 0), 100);
 
     return (
@@ -100,7 +102,7 @@ export const TabExamenFisico: FC<Props> = ({
                 <input
                   type="number"
                   className="form-control form-control-sm"
-                  value={signosVitales?.[campo.id] ?? ''}
+                  value={signosVitales?.[campo.id as keyof SignosVitalesFormulario] ?? ''}
                   disabled={isCampoDisabled(campo.id)}
                   onChange={e => setSignosVitales({ ...signosVitales, [campo.id]: e.target.value })}
                   title={isCampoDisabled(campo.id) && campo.id === 'perimetroCefalico' ? 'Solo aplicable entre 2 y 3 años' : ''}

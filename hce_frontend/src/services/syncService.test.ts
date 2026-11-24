@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { db, dbHelpers } from '../db/db'
 import type { Paciente } from '../models/Paciente'
-import { actualizarConsultaExistente, actualizarPaciente, agregarConsulta, buscarPacientePorCedula, idRutaPaciente } from './dbPacienteService'
+import { actualizarConsultaExistente, actualizarPaciente, agregarConsulta, buscarPacientePorCedula, idRutaPaciente, nombreResponsable } from './dbPacienteService'
 import { syncService } from './syncService'
 
 type Respuesta = { status: number; body?: unknown }
@@ -51,7 +51,7 @@ function consultaLocal(extra: Record<string, unknown> = {}) {
     enfermedadActual: 'Tres días de evolución',
     usuario: 'medico.prueba',
     signosVitales: { peso: '15.2', talla: '98' },
-    diagnostico: { principal: { cie10: 'J00', descripcion: 'Rinofaringitis aguda', tipo: 'Definitivo' } },
+    diagnostico: { principal: { cie10: 'J00', descripcion: 'Rinofaringitis aguda', tipo: 'Definitivo' as const } },
     ...extra,
   }
 }
@@ -202,6 +202,22 @@ describe('pacientes sin cédula', () => {
 
   it('con cédula, la ruta sigue usando la cédula', () => {
     expect(idRutaPaciente({ cedula: '1710034065', uuidOffline: UUID_PACIENTE })).toBe('1710034065')
+  })
+})
+
+describe('nombre del responsable', () => {
+  it('usa las partes guardadas por separado', () => {
+    expect(nombreResponsable({ nombreResponsable: 'Rosa Pérez', primerNombre: 'Rosa', primerApellido: 'Pérez' }))
+      .toEqual({ primerNombre: 'Rosa', segundoNombre: '', primerApellido: 'Pérez', segundoApellido: '' })
+  })
+
+  it('reparte el nombre completo según el número de palabras', () => {
+    expect(nombreResponsable({ nombreResponsable: 'Rosa Pérez' }))
+      .toEqual({ primerNombre: 'Rosa', segundoNombre: '', primerApellido: 'Pérez', segundoApellido: '' })
+    expect(nombreResponsable({ nombreResponsable: 'Rosa Pérez Lema' }))
+      .toEqual({ primerNombre: 'Rosa', segundoNombre: '', primerApellido: 'Pérez', segundoApellido: 'Lema' })
+    expect(nombreResponsable({ nombreResponsable: 'Rosa María Pérez Lema' }))
+      .toEqual({ primerNombre: 'Rosa', segundoNombre: 'María', primerApellido: 'Pérez', segundoApellido: 'Lema' })
   })
 })
 

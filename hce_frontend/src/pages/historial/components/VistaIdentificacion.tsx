@@ -1,4 +1,6 @@
-export const VistaIdentificacion = ({ cedula, paciente }: any) => (
+import type { Paciente } from '../../../models/Paciente';
+
+export const VistaIdentificacion = ({ cedula, paciente }: { cedula?: string; paciente: Paciente | null }) => (
     <div className="card mb-4">
         <div className="card-body p-4">
             <h2 className="h5 mb-3 pb-2 border-bottom">Expediente clínico</h2>

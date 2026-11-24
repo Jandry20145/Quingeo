@@ -7,9 +7,9 @@ import type { Paciente } from "../../models/Paciente";
 
 export default function ConsultaPacientes() {
   const navigate = useNavigate();
-  const [pacientes, setPacientes] = useState<any[]>([]);
+  const [pacientes, setPacientes] = useState<Paciente[]>([]);
   const [busqueda, setBusqueda] = useState("");
-  const [pacienteConsultas, setPacienteConsultas] = useState<any | null>(null);
+  const [pacienteConsultas, setPacienteConsultas] = useState<Paciente | null>(null);
 
   useEffect(() => {
     const cargarPacientes = async () => {
@@ -159,9 +159,9 @@ export default function ConsultaPacientes() {
                 <button type="button" className="btn-close" aria-label="Cerrar" onClick={() => setPacienteConsultas(null)}></button>
               </div>
               <div className="modal-body p-0">
-                {pacienteConsultas.historiaClinica?.length > 0 ? (
+                {(pacienteConsultas.historiaClinica?.length ?? 0) > 0 ? (
                   <ul className="list-group list-group-flush">
-                    {pacienteConsultas.historiaClinica.slice().reverse().map((c: any, i: number) => (
+                    {(pacienteConsultas.historiaClinica ?? []).slice().reverse().map((c, i) => (
                       <li key={c.id || i} className="list-group-item px-4 py-3">
                         <div className="d-flex justify-content-between align-items-start gap-3">
                           <div className="min-w-0">

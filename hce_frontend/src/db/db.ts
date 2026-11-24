@@ -9,6 +9,8 @@ export interface SyncQueueItem {
     id?: number;
     type: 'CREATE' | 'UPDATE' | 'DELETE';
     entity: 'paciente' | 'consulta' | 'antecedente';
+    // Paciente o { cedula, uuidPaciente, consulta }: depende de la entidad
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- forma distinta por entidad
     data: any;
     timestamp: number;
     // 0 = pendiente, 1 = sincronizado, 2 = rechazado por el servidor (requiere revisión).
@@ -24,12 +26,12 @@ export interface CatalogoItem {
     codigo?: string;
     nombre: string;
     parentId?: number; // Para relaciones jerárquicas
-    metadatos?: any;
+    metadatos?: Record<string, unknown>;
 }
 
 export interface AppMetadata {
     key: string;
-    value: any;
+    value: unknown;
     updatedAt: number;
 }
 
@@ -145,13 +147,13 @@ export const dbHelpers = {
     // concreta, para fusionar en él las ediciones sucesivas
     async findPendingItem(
         entity: SyncQueueItem['entity'],
-        coincide: (data: any) => boolean
+        coincide: (data: SyncQueueItem['data']) => boolean
     ): Promise<SyncQueueItem | undefined> {
         const pendientes = await db.syncQueue.where('synced').anyOf(0, 2).toArray();
         return pendientes.find(item => item.entity === entity && coincide(item.data));
     },
 
-    async updateSyncItemData(itemId: number, data: any): Promise<void> {
+    async updateSyncItemData(itemId: number, data: SyncQueueItem['data']): Promise<void> {
         // Si el servidor lo había rechazado, la corrección lo vuelve a poner en cola.
         await db.syncQueue.update(itemId, { data, synced: 0, lastError: undefined });
     },
@@ -162,13 +164,14 @@ export const dbHelpers = {
     },
 
     // Guardar metadata
-    async setMetadata(key: string, value: any): Promise<void> {
+    async setMetadata(key: string, value: unknown): Promise<void> {
         await db.metadata.put({ key, value, updatedAt: Date.now() });
     },
 
     // Obtener metadata
-    async getMetadata(key: string): Promise<any> {
+    // El tipo lo indica quien lee (cada clave guarda un valor conocido)
+    async getMetadata<T = unknown>(key: string): Promise<T | undefined> {
         const item = await db.metadata.get(key);
-        return item?.value;
+        return item?.value as T | undefined;
     }
 };

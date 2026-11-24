@@ -118,6 +118,9 @@ export default function ActualizarPaciente() {
         tipoSangre: form.tipoSangre,
         filiacion: {
           ...(paciente.filiacion ?? {}),
+          ...(form.nombreResponsable.trim() !== (paciente.filiacion?.nombreResponsable ?? '')
+            ? { primerNombre: undefined, segundoNombre: undefined, primerApellido: undefined, segundoApellido: undefined }
+            : {}),
           nombreResponsable: form.nombreResponsable.trim(),
           parentesco: form.parentesco,
           telefonoContacto: form.telefonoContacto.trim(),

@@ -1,3 +1,5 @@
+import type { Dispatch, SetStateAction } from 'react';
+
 const VACUNAS_MSP = [
     'Hepatitis B',
     'BCG',
@@ -14,7 +16,15 @@ const VACUNAS_MSP = [
     'Influenza'
 ];
 
-type EstadoVacuna = 'Falta' | 'Aplicada';
+export type EstadoVacuna = 'Falta' | 'Aplicada';
+
+export interface TabInmunizacionesProps {
+    isAntBlocked: boolean;
+    estadoVacunacion: string;
+    setEstadoVacunacion: (valor: string) => void;
+    vacunasFaltantes: Record<string, EstadoVacuna>;
+    setVacunasFaltantes: Dispatch<SetStateAction<Record<string, EstadoVacuna>>>;
+}
 
 export const TabInmunizaciones = ({
     isAntBlocked,
@@ -22,7 +32,7 @@ export const TabInmunizaciones = ({
     setEstadoVacunacion,
     vacunasFaltantes,
     setVacunasFaltantes
-}: any) => {
+}: TabInmunizacionesProps) => {
     const actualizarVacuna = (vacuna: string, estado: EstadoVacuna) => {
         setVacunasFaltantes({
             ...(vacunasFaltantes || {}),

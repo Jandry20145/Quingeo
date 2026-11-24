@@ -1,7 +1,7 @@
 // src/components/Toast/ToastNotification.tsx
 // Sistema de notificaciones toast para feedback del usuario
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import './ToastNotification.css';
 
 export type ToastType = 'info' | 'success' | 'warning' | 'error';
@@ -21,19 +21,17 @@ interface ToastNotificationProps {
 export function ToastNotification({ toast, onDismiss }: ToastNotificationProps) {
     const [isExiting, setIsExiting] = useState(false);
 
-    useEffect(() => {
-        if (toast.duration) {
-            const timer = setTimeout(() => {
-                handleDismiss();
-            }, toast.duration);
-            return () => clearTimeout(timer);
-        }
-    }, [toast]);
-
-    const handleDismiss = () => {
+    const handleDismiss = useCallback(() => {
         setIsExiting(true);
         setTimeout(() => onDismiss(toast.id), 300);
-    };
+    }, [onDismiss, toast.id]);
+
+    useEffect(() => {
+        if (toast.duration) {
+            const timer = setTimeout(handleDismiss, toast.duration);
+            return () => clearTimeout(timer);
+        }
+    }, [toast.duration, handleDismiss]);
 
     const iconMap = {
         info: 'bi-info-circle-fill',

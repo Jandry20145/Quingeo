@@ -1,6 +1,7 @@
 import React from 'react';
+import type { Paciente } from '../../../models/Paciente';
 
-export const ReporteCompletoHCE = ({ paciente }: any) => {
+export const ReporteCompletoHCE = ({ paciente }: { paciente: Paciente | null }) => {
     if (!paciente) return <div className="p-5 text-center">Cargando datos del paciente…</div>;
 
     // Se obtiene la última consulta registrada para mostrar los datos actuales

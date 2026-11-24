@@ -15,17 +15,18 @@ import { esAdmin } from '../services/authSession';
 import { ReporteCompletoHCE } from '../pages/historial/components/ReporteCompletoHCE';
 import { obtenerPacientes } from '../services/dbPacienteService';
 import { useState, useEffect } from 'react';
+import type { Paciente } from '../models/Paciente';
 
 // Wrapper para cargar paciente por cédula para el reporte
 const ReporteHCEWrapper = () => {
   const { cedula } = useParams();
-  const [paciente, setPaciente] = useState<any>(null);
+  const [paciente, setPaciente] = useState<Paciente | null>(null);
 
   useEffect(() => {
     const cargar = async () => {
       const lista = await obtenerPacientes();
-      const encontrado = lista.find((p: any) => (p.cedula && String(p.cedula) === String(cedula)) || p.uuidOffline === cedula);
-      setPaciente(encontrado);
+      const encontrado = lista.find(p => (p.cedula && String(p.cedula) === String(cedula)) || p.uuidOffline === cedula);
+      setPaciente(encontrado ?? null);
     };
     cargar();
   }, [cedula]);
