@@ -1,14 +1,29 @@
+import type { ComponentProps } from 'react';
+import { Lock, LockOpen } from 'lucide-react';
 import { TabAntecedentesPerinatales } from '../TabAntecedentesPerinatales';
-import { TabAntecedentesPersonales } from '../TabAntecedentesPersonales';
-import { TabInmunizaciones } from '../TabInmunizaciones';
-import { TabDesarrolloPsicomotor } from '../TabDesarrolloPsicomotor';
+import { TabAntecedentesPersonales, type TabAntecedentesPersonalesProps } from '../TabAntecedentesPersonales';
+import { TabInmunizaciones, type TabInmunizacionesProps } from '../TabInmunizaciones';
+import { TabDesarrolloPsicomotor, type TabDesarrolloPsicomotorProps } from '../TabDesarrolloPsicomotor';
 
-export const SeccionAntecedentes = ({ bloquear, setBloquear, perinatales, personales, inmunizaciones, desarrollo }: any) => (
+type SinBloqueo<T> = Omit<T, 'isAntBlocked'>;
+
+interface Props {
+    bloquear: boolean;
+    setBloquear: (valor: boolean) => void;
+    perinatales: SinBloqueo<ComponentProps<typeof TabAntecedentesPerinatales>>;
+    personales: SinBloqueo<TabAntecedentesPersonalesProps>;
+    inmunizaciones: SinBloqueo<TabInmunizacionesProps>;
+    desarrollo: SinBloqueo<TabDesarrolloPsicomotorProps>;
+}
+
+export const SeccionAntecedentes = ({ bloquear, setBloquear, perinatales, personales, inmunizaciones, desarrollo }: Props) => (
     <div className="card mb-4 border-0 shadow-sm">
         <div className="card-header bg-white py-3 d-flex justify-content-between align-items-center">
-            <h6 className="m-0 text-primary fw-bold text-uppercase small">Historial de Antecedentes</h6>
-            <button className={`btn btn-sm ${bloquear ? 'btn-outline-danger' : 'btn-danger shadow'}`} onClick={() => setBloquear(!bloquear)}>
-                {bloquear ? "🔓 Habilitar Edición" : "🔒 Bloquear Edición"}
+            <h2 className="h5 m-0">Historial de antecedentes</h2>
+            <button type="button" className="btn btn-sm btn-light" aria-pressed={!bloquear} onClick={() => setBloquear(!bloquear)}>
+                {bloquear
+                    ? <><LockOpen size={16} aria-hidden="true" /> Habilitar edición</>
+                    : <><Lock size={16} aria-hidden="true" /> Bloquear edición</>}
             </button>
         </div>
         <div className="card-body p-0">
