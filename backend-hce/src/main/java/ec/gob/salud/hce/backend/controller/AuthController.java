@@ -57,7 +57,7 @@ public class AuthController {
             Usuario usuarioReal = usuarioRepository.findByUsername(request.getUsername())
                     .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
 
-            String token = jwtService.generateToken(usuarioReal.getUsername());
+            String token = jwtService.generateToken(usuarioReal.getUsername(), usuarioReal.getPassword());
             intentosLogin.registrarExito(request.getUsername(), ip);
             auditoria.registrar(usuarioReal.getUsername(), "LOGIN", null, httpRequest);
 
@@ -101,7 +101,7 @@ public class AuthController {
                 .httpOnly(true)
                 .secure(secure)
                 .path("/")
-                .sameSite("Lax")
+                .sameSite("Strict")
                 .maxAge(jwtService.getExpirationSeconds())
                 .build();
     }
@@ -111,7 +111,7 @@ public class AuthController {
                 .httpOnly(true)
                 .secure(secure)
                 .path("/")
-                .sameSite("Lax")
+                .sameSite("Strict")
                 .maxAge(0)
                 .build();
     }
@@ -164,7 +164,11 @@ public class AuthController {
         Map<String, Object> response = new HashMap<>();
         response.put("success", true);
         response.put("mensaje", "Contraseña actualizada");
-        return ResponseEntity.ok(response);
+        // Las demás sesiones quedan cerradas; esta sigue con un token nuevo.
+        String token = jwtService.generateToken(usuario.getUsername(), usuario.getPassword());
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, buildAuthCookie(token, httpRequest.isSecure()).toString())
+                .body(response);
     }
 
 }

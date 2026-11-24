@@ -21,4 +21,8 @@ describe('validarCedulaEcuatoriana', () => {
     expect(validarCedulaEcuatoriana('0010034065')).toBe(false)
     expect(validarCedulaEcuatoriana('2510034065')).toBe(false)
   })
+
+  it('rechaza un tercer dígito de 6 o más (no es persona natural)', () => {
+    expect(validarCedulaEcuatoriana('1760034065')).toBe(false)
+  })
 })

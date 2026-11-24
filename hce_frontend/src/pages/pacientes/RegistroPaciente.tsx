@@ -5,6 +5,7 @@ import { useToast } from "../../contexts/ToastContext";
 import { dbHelpers, db } from "../../db/db";
 import { syncService } from "../../services/syncService";
 import type { CatalogoItem } from "../../db/db";
+import { validarCedulaEcuatoriana } from "../../utils/cedula.utils";
 
 export default function RegistroPaciente() {
   const [activeTab, setActiveTab] = useState<'identificacion' | 'filiacion'>('identificacion');
@@ -35,27 +36,6 @@ export default function RegistroPaciente() {
   };
 
   // ================= FUNCIÓN AUXILIAR: VALIDAR CÉDULA ECUATORIANA =================
-  const validarCedulaEcuatoriana = (cedula: string) => {
-    if (cedula.length !== 10) return false;
-    const digits = cedula.split('').map(Number);
-    if (digits.some(isNaN)) return false;
-    const provincia = Number(cedula.substring(0, 2));
-    if (provincia < 1 || provincia > 24) return false;
-    const digitoTercero = digits[2];
-    if (digitoTercero >= 6) return false;
-    const coeficientes = [2, 1, 2, 1, 2, 1, 2, 1, 2];
-    let suma = 0;
-    for (let i = 0; i < 9; i++) {
-      let valor = digits[i] * coeficientes[i];
-      if (valor >= 10) valor -= 9;
-      suma += valor;
-    }
-    const digitoVerificadorCalculado = suma % 10 === 0 ? 0 : 10 - (suma % 10);
-    return digitoVerificadorCalculado === digits[9];
-  };
-
-  // ================= 1. DATOS DE IDENTIFICACIÓN DEL PACIENTE =================
-  void validarCedulaEcuatoriana;
 
   const [tipoIdentificacion, setTipoIdentificacion] = useState<'CEDULA' | 'EXTRANJERO'>('CEDULA');
   const [cedula, setCedula] = useState('');
@@ -75,28 +55,9 @@ export default function RegistroPaciente() {
   const [tipoSangre, setTipoSangre] = useState('');
 
   // ================= VALIDAR CÉDULA SEGÚN TIPO =================
-  const validarCedula = (cedulaValor: string) => {
-    if (tipoIdentificacion === 'EXTRANJERO') {
-      return true; // Extranjero acepta cualquier valor
-    }
-    // Ecuatoriana: validar módulo 10
-    if (cedulaValor.length !== 10) return false;
-    const digits = cedulaValor.split('').map(Number);
-    if (digits.some(isNaN)) return false;
-    const provincia = Number(cedulaValor.substring(0, 2));
-    if (provincia < 1 || provincia > 24) return false;
-    const digitoTercero = digits[2];
-    if (digitoTercero >= 6) return false;
-    const coeficientes = [2, 1, 2, 1, 2, 1, 2, 1, 2];
-    let suma = 0;
-    for (let i = 0; i < 9; i++) {
-      let valor = digits[i] * coeficientes[i];
-      if (valor >= 10) valor -= 9;
-      suma += valor;
-    }
-    const digitoVerificadorCalculado = suma % 10 === 0 ? 0 : 10 - (suma % 10);
-    return digitoVerificadorCalculado === digits[9];
-  };
+  // Extranjero acepta cualquier identificación; la cédula ecuatoriana se valida (módulo 10)
+  const validarCedula = (cedulaValor: string) =>
+    tipoIdentificacion === 'EXTRANJERO' || validarCedulaEcuatoriana(cedulaValor);
 
   // ================= 2. DATOS DE FILIACIÓN (RESPONSABLE) =================
   const [primerNombreRes, setPrimerNombreRes] = useState('');

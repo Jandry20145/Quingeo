@@ -71,11 +71,20 @@ export default function Login() {
     <div className="acceso">
       <section className="acceso-marca" aria-label="HCE Pediátrica">
         <span className="wordmark">HCE Pediátrica</span>
-        <div>
-          <h1>Historia clínica electrónica</h1>
-          <p>Pacientes y consultas en este equipo, con o sin conexión. Lo que registre se sincroniza al volver la red.</p>
+        <div className="acceso-titular">
+          <h1>Historia clínica <em>con o sin red.</em></h1>
+          <p>Registre pacientes y consultas en este equipo. Lo que anote se envía al servidor en cuanto vuelve la conexión.</p>
         </div>
-        <span className="acceso-pie">Sistema HCE</span>
+        <svg className="acceso-onda" viewBox="0 0 1200 160" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+          <path className="onda onda-1" d="M0 96 C 100 64 200 128 300 96 S 500 64 600 96 S 800 128 900 96 S 1100 64 1200 96 S 1400 128 1500 96 S 1700 64 1800 96 S 2000 128 2100 96 S 2300 64 2400 96" />
+          <path className="onda onda-2" d="M0 112 C 150 80 300 144 450 112 S 750 80 900 112 S 1200 144 1350 112 S 1650 80 1800 112 S 2100 144 2250 112 S 2550 80 2700 112" />
+          <path className="pulso" pathLength={1} d="M0 88 H 470 L 500 88 L 520 40 L 545 136 L 565 70 L 580 88 H 1200" />
+        </svg>
+        <dl className="acceso-datos">
+          <div><dt>Sin conexión</dt><dd>Los datos viven en este equipo</dd></div>
+          <div><dt>Sincroniza</dt><dd>Se envían al volver la red</dd></div>
+          <div><dt>Auditoría</dt><dd>Cada acceso queda registrado</dd></div>
+        </dl>
       </section>
 
       <div className="acceso-form">
@@ -85,12 +94,12 @@ export default function Login() {
           <div className="mb-3">
             <label htmlFor="login-usuario" className="form-label">Usuario</label>
             <input id="login-usuario" name="username" autoComplete="username" autoCapitalize="none" spellCheck={false}
-              className="form-control" placeholder="Ej: jandry" value={usuario} onChange={(e) => setUsuario(e.target.value)} autoFocus />
+              className="form-control" placeholder="Su usuario" value={usuario} onChange={(e) => setUsuario(e.target.value)} autoFocus />
           </div>
           <div className="mb-4">
             <label htmlFor="login-password" className="form-label">Contraseña</label>
             <input id="login-password" name="password" autoComplete="current-password"
-              className="form-control" type="password" placeholder="***" value={password} onChange={(e) => setPassword(e.target.value)} />
+              className="form-control" type="password" placeholder="Su contraseña" value={password} onChange={(e) => setPassword(e.target.value)} />
           </div>
           {error && <div className="alert alert-danger py-2 small mb-3" role="alert">{error}</div>}
           {mensajeSincronizacion && <div className="alert alert-info py-2 small mb-3" role="status">{mensajeSincronizacion}</div>}

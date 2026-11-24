@@ -38,13 +38,20 @@ class ValidacionYErroresTest {
     private JwtService jwtService;
 
     @Autowired
+    private org.springframework.security.core.userdetails.UserDetailsService userDetailsService;
+
+    private String token(String username) {
+        return jwtService.generateToken(username, userDetailsService.loadUserByUsername(username).getPassword());
+    }
+
+    @Autowired
     private UsuarioRepository usuarioRepository;
 
     @Autowired
     private PasswordEncoder passwordEncoder;
 
     private MockHttpServletRequestBuilder comoUsuario(MockHttpServletRequestBuilder peticion, String username) {
-        return peticion.cookie(new Cookie(COOKIE, jwtService.generateToken(username)))
+        return peticion.cookie(new Cookie(COOKIE, token(username)))
                 .contentType(MediaType.APPLICATION_JSON);
     }
 

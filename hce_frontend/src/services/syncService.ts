@@ -14,7 +14,7 @@ import { db, dbHelpers, type SyncQueueItem } from '../db/db';
 import { mapConsultaFrontendToBackend, mapConsultaBackendToFrontend } from './consultaMapper';
 import { mapPacienteFrontendToBackend } from './dbPacienteService';
 import type { Paciente } from '../models/Paciente';
-import { API_BASE_URL, handleUnauthorized } from './authSession';
+import { API_BASE_URL, getUsuarioActual, handleUnauthorized } from './authSession';
 
 export interface SyncStatus {
     lastSync: number | null;
@@ -397,9 +397,13 @@ class SyncService {
     }
 
     initAutoSync() {
-        window.addEventListener('online', () => this.syncUp().catch(console.error));
+        // Sin sesión no se sincroniza: tras cerrar sesión con cambios pendientes, el servidor
+        // respondería 403 y la app mostraría "sesión expirada" en la pantalla de inicio.
+        window.addEventListener('online', () => {
+            if (getUsuarioActual()) this.syncUp().catch(console.error);
+        });
         setInterval(() => {
-            if (navigator.onLine && !this.syncInProgress) this.syncUp().catch(console.error);
+            if (getUsuarioActual() && navigator.onLine && !this.syncInProgress) this.syncUp().catch(console.error);
         }, 5 * 60 * 1000);
     }
 }

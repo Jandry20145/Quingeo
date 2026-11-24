@@ -17,6 +17,7 @@ public class IntentosLogin {
 
     static final int MAXIMO_FALLOS = 5;
     static final Duration VENTANA = Duration.ofMinutes(15);
+    static final int LIMITE_REGISTROS = 10_000;
 
     private record Conteo(int fallos, Instant primerFallo) {
     }
@@ -41,6 +42,10 @@ public class IntentosLogin {
 
     public void registrarFallo(String usuario, String ip) {
         Instant ahora = Instant.now();
+        // Muchos usuarios distintos (por ejemplo, un ataque) no deben llenar la memoria.
+        if (conteos.size() > LIMITE_REGISTROS) {
+            conteos.values().removeIf(c -> c.primerFallo().plus(VENTANA).isBefore(ahora));
+        }
         conteos.merge(clave(usuario, ip), new Conteo(1, ahora), (anterior, nuevo) ->
                 anterior.primerFallo().plus(VENTANA).isBefore(ahora)
                         ? nuevo

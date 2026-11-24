@@ -34,6 +34,13 @@ class SeguridadEndpointsTest {
     private JwtService jwtService;
 
     @Autowired
+    private org.springframework.security.core.userdetails.UserDetailsService userDetailsService;
+
+    private String token(String username) {
+        return jwtService.generateToken(username, userDetailsService.loadUserByUsername(username).getPassword());
+    }
+
+    @Autowired
     private UsuarioRepository usuarioRepository;
 
     @Autowired
@@ -55,7 +62,7 @@ class SeguridadEndpointsTest {
 
     @Test
     void listadoDeUsuariosNoExponeElHash() throws Exception {
-        Cookie admin = new Cookie(COOKIE, jwtService.generateToken("admin.prueba"));
+        Cookie admin = new Cookie(COOKIE, token("admin.prueba"));
 
         mockMvc.perform(get("/api/admin/usuarios").cookie(admin))
                 .andExpect(status().isOk())
@@ -66,7 +73,7 @@ class SeguridadEndpointsTest {
 
     @Test
     void usuarioNoAdminNoEntraAlPanelDeAdmin() throws Exception {
-        Cookie posgradista = new Cookie(COOKIE, jwtService.generateToken("medico.prueba"));
+        Cookie posgradista = new Cookie(COOKIE, token("medico.prueba"));
 
         mockMvc.perform(get("/api/admin/usuarios").cookie(posgradista))
                 .andExpect(status().isForbidden());

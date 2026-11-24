@@ -7,6 +7,9 @@ import org.springframework.stereotype.Service;
 
 import java.nio.charset.StandardCharsets;
 import javax.crypto.SecretKey;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.Base64;
 import java.util.Date;
 
 @Service
@@ -31,33 +34,44 @@ public class JwtService {
         this.secretKey = Keys.hmacShaKeyFor(bytes);
     }
 
-    public String generateToken(String username) {
+    private static final String CLAIM_HUELLA = "pwd";
+
+    /**
+     * El token lleva una huella del hash de la contraseña: al cambiarla, las sesiones abiertas
+     * con la anterior (por ejemplo, en un equipo olvidado) dejan de valer.
+     */
+    public String generateToken(String username, String passwordHash) {
         return Jwts.builder()
                 .subject(username)
+                .claim(CLAIM_HUELLA, huella(passwordHash))
                 .issuedAt(new Date())
                 .expiration(new Date(System.currentTimeMillis() + EXPIRATION))
                 .signWith(secretKey, Jwts.SIG.HS256)
                 .compact();
     }
 
-    public String extractUsername(String token) {
-        return Jwts.parser()
-                .verifyWith(secretKey)
-                .build()
-                .parseSignedClaims(token)
-                .getPayload()
-                .getSubject();
+    /** Datos del token si la firma y la fecha son válidas; null si no. */
+    public Claims leer(String token) {
+        try {
+            return Jwts.parser().verifyWith(secretKey).build().parseSignedClaims(token).getPayload();
+        } catch (JwtException | IllegalArgumentException e) {
+            return null;
+        }
     }
 
-    public boolean isTokenValid(String token) {
+    /** true si el token se emitió con la contraseña que el usuario tiene ahora. */
+    public boolean esDeLaPasswordActual(Claims claims, String passwordHash) {
+        return MessageDigest.isEqual(
+                huella(passwordHash).getBytes(StandardCharsets.UTF_8),
+                String.valueOf(claims.get(CLAIM_HUELLA)).getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static String huella(String passwordHash) {
         try {
-            Jwts.parser()
-                .verifyWith(secretKey)
-                .build()
-                .parseSignedClaims(token);
-            return true;
-        } catch (JwtException | IllegalArgumentException e) {
-            return false;
+            byte[] sha = MessageDigest.getInstance("SHA-256").digest(passwordHash.getBytes(StandardCharsets.UTF_8));
+            return Base64.getUrlEncoder().withoutPadding().encodeToString(sha).substring(0, 16);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
         }
     }
 

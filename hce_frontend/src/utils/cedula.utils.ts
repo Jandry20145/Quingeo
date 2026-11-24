@@ -3,6 +3,8 @@ export const validarCedulaEcuatoriana = (cedula: string): boolean => {
 
   const provincia = Number(cedula.substring(0, 2))
   if (provincia < 1 || provincia > 24) return false
+  // Tercer dígito menor que 6: cédula de persona natural
+  if (Number(cedula[2]) >= 6) return false
 
   const digitos = cedula.split('').map(Number)
   const verificador = digitos.pop()!

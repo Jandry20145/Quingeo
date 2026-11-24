@@ -35,6 +35,13 @@ class AuditoriaYLoginTest {
     private JwtService jwtService;
 
     @Autowired
+    private org.springframework.security.core.userdetails.UserDetailsService userDetailsService;
+
+    private String token(String username) {
+        return jwtService.generateToken(username, userDetailsService.loadUserByUsername(username).getPassword());
+    }
+
+    @Autowired
     private AuditoriaRepository auditoriaRepository;
 
     private MockHttpServletRequestBuilder login(String usuario, String password) {
@@ -78,7 +85,7 @@ class AuditoriaYLoginTest {
 
     @Test
     void laDescargaDeDatosQuedaRegistradaSinDatosClinicos() throws Exception {
-        mockMvc.perform(get("/api/sync/down").cookie(new Cookie(COOKIE, jwtService.generateToken("medico.prueba"))))
+        mockMvc.perform(get("/api/sync/down").cookie(new Cookie(COOKIE, token("medico.prueba"))))
                 .andExpect(status().isOk());
 
         assertThat(registrosDe("medico.prueba"))
@@ -89,10 +96,10 @@ class AuditoriaYLoginTest {
 
     @Test
     void soloElAdministradorVeLaAuditoria() throws Exception {
-        mockMvc.perform(get("/api/admin/auditoria").cookie(new Cookie(COOKIE, jwtService.generateToken("admin.prueba"))))
+        mockMvc.perform(get("/api/admin/auditoria").cookie(new Cookie(COOKIE, token("admin.prueba"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isArray());
-        mockMvc.perform(get("/api/admin/auditoria").cookie(new Cookie(COOKIE, jwtService.generateToken("medico.prueba"))))
+        mockMvc.perform(get("/api/admin/auditoria").cookie(new Cookie(COOKIE, token("medico.prueba"))))
                 .andExpect(status().isForbidden());
     }
 }

@@ -35,9 +35,9 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         if (token != null && !token.isBlank()) {
             
             try {
-                if (jwtService.isTokenValid(token)) {
-                    String username = jwtService.extractUsername(token);
-                    UserDetails userDetails = userDetailsService.loadUserByUsername(username);
+                io.jsonwebtoken.Claims claims = jwtService.leer(token);
+                UserDetails userDetails = claims == null ? null : userDetailsService.loadUserByUsername(claims.getSubject());
+                if (userDetails != null && jwtService.esDeLaPasswordActual(claims, userDetails.getPassword())) {
 
                     UsernamePasswordAuthenticationToken auth =
                             new UsernamePasswordAuthenticationToken(
