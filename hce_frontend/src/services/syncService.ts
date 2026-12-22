@@ -90,7 +90,6 @@ class SyncService {
         try {
             this.syncInProgress = true;
             await this.notifyListeners();
-            this.showToast('Descargando datos del servidor…', 'info');
 
             // Descarga incremental solo si ya hay datos locales sobre los que aplicarla.
             const desde = (await db.pacientes.count()) > 0
@@ -102,7 +101,7 @@ class SyncService {
 
             const response = await fetch(url, { credentials: 'include' });
             if (response.status === 401 || response.status === 403) {
-                this.showToast('Sesion expirada. Inicie sesion nuevamente.', 'warning');
+                this.showToast('Sesión expirada. Inicie sesión nuevamente.', 'warning');
                 handleUnauthorized();
                 return;
             }
@@ -279,7 +278,7 @@ class SyncService {
                 const resultado = await this.enviar({ type: item.type, entity: item.entity, data: payload });
 
                 if (resultado.tipo === 'sesion') {
-                    this.showToast('Sesion expirada. Inicie sesion nuevamente.', 'warning');
+                    this.showToast('Sesión expirada. Inicie sesión nuevamente.', 'warning');
                     handleUnauthorized();
                     return;
                 }

@@ -4,7 +4,7 @@ import { ArrowLeft, Plus, Printer } from "lucide-react";
 import { buscarPacientePorCedula } from "../../services/dbPacienteService";
 import type { Consulta, Diagnostico } from "../../models/Consulta";
 import type { Paciente } from "../../models/Paciente";
-import { fechaHoy } from "../../utils/fecha.utils";
+import { edadTexto, fechaHoy } from "../../utils/fecha.utils";
 
 export default function VerHistorialCompleto() {
     const { cedula } = useParams();
@@ -104,7 +104,7 @@ export default function VerHistorialCompleto() {
             <dl className="ficha">
                 <div><dt>Cédula de identidad</dt><dd className="dato">{paciente.cedula}</dd></div>
                 <div><dt>Fecha de nacimiento</dt><dd className="dato">{paciente.fechaNacimiento || "No registrada"}</dd></div>
-                <div><dt>Edad</dt><dd>{formatearEdad(paciente.edad)}</dd></div>
+                <div><dt>Edad</dt><dd>{edadTexto(paciente.fechaNacimiento) || formatearEdad(paciente.edad)}</dd></div>
                 <div><dt>Sexo y sangre</dt><dd>{paciente.sexo || '—'}{paciente.tipoSangre ? `, ${paciente.tipoSangre}` : ''}</dd></div>
                 <div><dt>Ubicación</dt><dd>{[paciente.canton, paciente.provincia].filter(Boolean).join(', ') || 'No registrada'}</dd></div>
                 <div><dt>Fecha de creación de la ficha</dt><dd className="dato">{fechaCreacion}</dd></div>
@@ -123,7 +123,7 @@ export default function VerHistorialCompleto() {
                                 <span className="badge bg-success">{consulta.estado || 'Finalizada'}</span>
                             </div>
                             <article className="linea-tiempo-consulta">
-                                <h3>Motivo: {consulta.motivo}</h3>
+                                <h3>{consulta.motivo}</h3>
                                 <dl>
                                     <dt>Diagnóstico</dt>
                                     <dd>

@@ -5,3 +5,7 @@
 
 # Build de producción
 dist/
+.vercel
+.env*
+!.env.demo
+!.env.example

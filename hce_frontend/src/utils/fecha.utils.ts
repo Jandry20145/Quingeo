@@ -16,6 +16,18 @@ export function horaAhora(ahora = new Date()): string {
   return `${dosCifras(ahora.getHours())}:${dosCifras(ahora.getMinutes())}`;
 }
 
+/** Edad a partir de la fecha de nacimiento: "11 meses", "4 años, 2 meses", "8 años". */
+export function edadTexto(fechaNacimiento?: string, ahora = new Date()): string {
+  const iso = fechaISO(fechaNacimiento);
+  if (!iso) return '';
+  const [anio, mes, dia] = iso.split('-').map(Number);
+  const total = (ahora.getFullYear() - anio) * 12 + (ahora.getMonth() + 1 - mes) - (ahora.getDate() < dia ? 1 : 0);
+  if (total < 0) return '';
+  const anios = Math.floor(total / 12), meses = total % 12;
+  const contar = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
+  return [anios && contar(anios, 'año', 'años'), (meses || !anios) && contar(meses, 'mes', 'meses')].filter(Boolean).join(', ');
+}
+
 /**
  * Convierte una hora guardada en cualquiera de los formatos que la app usó a HH:mm:ss.
  * Acepta "9:44", "09:44:00", "09:44 p.m.", "9:44 PM" o "09:44 a. m.".

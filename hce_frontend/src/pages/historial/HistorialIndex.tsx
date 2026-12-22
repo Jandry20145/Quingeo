@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FolderOpen, Search } from 'lucide-react';
 import { idRutaPaciente, obtenerPacientes } from '../../services/dbPacienteService';
+import { contieneTexto } from '../../utils/nombres.utils';
 import type { Paciente } from '../../models/Paciente';
 
 export default function HistorialIndex() {
@@ -26,7 +27,7 @@ export default function HistorialIndex() {
     }, []);
 
     const filtrados = pacientes.filter(p =>
-        `${p.nombres} ${p.apellidos} ${p.cedula}`.toLowerCase().includes(busqueda.toLowerCase())
+        contieneTexto(`${p.nombres} ${p.apellidos} ${p.nombres} ${p.cedula}`, busqueda)
     );
 
     if (loading) {
@@ -75,11 +76,11 @@ export default function HistorialIndex() {
                                     <td>
                                         <div className="d-flex align-items-center gap-3">
                                             <span className="iniciales" aria-hidden="true">{(p.nombres || '?').charAt(0)}{(p.apellidos || '?').charAt(0)}</span>
-                                            <span className="registro-nombre">{p.apellidos || 'Sin apellido'} {p.nombres || 'Sin nombre'}</span>
+                                            <span className="registro-nombre">{p.nombres || 'Sin nombre'} {p.apellidos || 'Sin apellido'}</span>
                                         </div>
                                     </td>
                                     <td data-label="Cédula"><span className="dato">{p.cedula || 'Sin cédula'}</span></td>
-                                    <td data-label="Consultas registradas"><span className="dato">{p.historiaClinica?.length || 0}</span></td>
+                                    <td data-label="Consultas"><span className="dato">{p.historiaClinica?.length || 0}</span></td>
                                     <td>
                                         <div className="acciones">
                                             <button type="button" className="btn btn-light btn-sm" onClick={() => navigate(`/historial-completo/${idRutaPaciente(p)}`)}>
@@ -92,7 +93,7 @@ export default function HistorialIndex() {
                                 <tr>
                                     <td colSpan={4}>
                                         <div className="registro-vacio">
-                                            <p className="m-0">No se encontraron pacientes.</p>
+                                            <p className="m-0">{busqueda ? `Nadie coincide con «${busqueda}».` : 'Todavía no hay pacientes registrados.'}</p>
                                         </div>
                                     </td>
                                 </tr>

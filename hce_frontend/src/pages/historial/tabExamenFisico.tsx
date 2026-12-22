@@ -1,7 +1,7 @@
 import type { Dispatch, FC, SetStateAction } from 'react';
 import type { ExamenSegmentario, Medida, SeccionSegmentario, SignosVitalesFormulario } from '../../models/Consulta';
 import type { Paciente } from '../../models/Paciente';
-import { calcularEdadMeses } from './medicaCalcular';
+import { CAMPOS_VITALES, calcularEdadMeses, interpretarGlasgow } from './medicaCalcular';
 
 export interface TabExamenFisicoProps {
   signosVitales: SignosVitalesFormulario;
@@ -17,12 +17,6 @@ export interface TabExamenFisicoProps {
   paciente: Paciente | null;
 }
 
-const calcularAspectoGlasgow = (puntaje: number): string => {
-  if (puntaje >= 13) return 'Sobrealerta';
-  if (puntaje >= 9) return 'Normal';
-  return 'Activo';
-};
-
 export const TabExamenFisico: FC<TabExamenFisicoProps> = ({
   signosVitales,
   setSignosVitales,
@@ -36,15 +30,8 @@ export const TabExamenFisico: FC<TabExamenFisicoProps> = ({
   setEvolucionClinica,
   paciente: _paciente
 }) => {
-  const renderValue = (val: Medida | string | number | null | undefined) => {
-    if (val === null || val === undefined) return '0.00';
-    if (typeof val === 'object') return val.valor ?? '0.00';
-    const num = parseFloat(String(val));
-    return Number.isNaN(num) ? '0.00' : num.toFixed(2);
-  };
-
   const edadMeses = _paciente?.fechaNacimiento ? calcularEdadMeses(_paciente.fechaNacimiento) : 0;
-  const isCampoDisabled = (id: string) => id === 'perimetroCefalico' ? edadMeses < 24 || edadMeses > 36 : false;
+  const isCampoDisabled = (id: string) => id === 'perimetroCefalico' ? edadMeses > 36 : false;
 
   const toggleSegmentario = (grupo: SeccionSegmentario, item: string) => {
     setExamenSegmentario({
@@ -63,8 +50,9 @@ export const TabExamenFisico: FC<TabExamenFisicoProps> = ({
     });
   };
 
-  const CurvaZGrafica = ({ valor }: { valor: Medida | string | number | undefined }) => {
-    const v = parseFloat(String(typeof valor === 'object' ? valor.valor : (valor ?? 0)));
+  const CurvaZGrafica = ({ medida }: { medida: Medida }) => {
+    const v = parseFloat(medida.valor);
+    if (Number.isNaN(v)) return null;
     const posicion = Math.min(Math.max(((v + 3) / 6) * 100, 0), 100);
 
     return (
@@ -84,54 +72,45 @@ export const TabExamenFisico: FC<TabExamenFisicoProps> = ({
   return (
     <div className="row g-3 w-100 m-0">
       <div className="col-12 border-bottom pb-2">
-        <h6 className="text-primary m-0 fw-bold">A. Signos Vitales y Antropometría</h6>
+        <h3 className="h6 titulo-seccion">Signos vitales y antropometría</h3>
       </div>
 
       <div className="col-12">
         <div className="card border-0 shadow-sm bg-white p-3">
           <div className="row g-2">
-            {[
-              { id: 'peso', label: 'Peso (kg)' }, { id: 'talla', label: 'Talla (cm)' },
-              { id: 'perimetroCefalico', label: 'P. Cefálico' }, { id: 'temperatura', label: 'Temp.' },
-              { id: 'fc', label: 'FC' }, { id: 'fr', label: 'FR' },
-              { id: 'paSistolica', label: 'PA Sist.' }, { id: 'paDiastolica', label: 'PA Diast.' },
-              { id: 'spo2', label: 'SpO2' }
-            ].map((campo) => (
+            {CAMPOS_VITALES.filter(campo => campo.id !== 'glasgow').map((campo) => (
               <div className="col-6 col-sm-4 col-md-2" key={campo.id}>
-                <label className="small fw-bold text-muted">{campo.label}</label>
-                <input
+                <label htmlFor={`vital-${campo.id}`} className="form-label">{campo.label}</label>
+                <input id={`vital-${campo.id}`}
                   type="number"
+                  inputMode="decimal"
+                  min={campo.min}
+                  max={campo.max}
+                  step={campo.entero ? 1 : 'any'}
                   className="form-control form-control-sm"
-                  value={signosVitales?.[campo.id as keyof SignosVitalesFormulario] ?? ''}
+                  value={signosVitales?.[campo.id] ?? ''}
                   disabled={isCampoDisabled(campo.id)}
                   onChange={e => setSignosVitales({ ...signosVitales, [campo.id]: e.target.value })}
-                  title={isCampoDisabled(campo.id) && campo.id === 'perimetroCefalico' ? 'Solo aplicable entre 2 y 3 años' : ''}
+                  title={isCampoDisabled(campo.id) && campo.id === 'perimetroCefalico' ? 'Se mide hasta los 3 años' : ''}
                 />
               </div>
             ))}
 
             <div className="col-6 col-sm-4 col-md-2">
-              <label className="small fw-bold text-muted">Glasgow</label>
-              <input
+              <label htmlFor="vital-glasgow" className="form-label">Glasgow</label>
+              <input id="vital-glasgow"
                 type="number"
                 min="3"
                 max="15"
                 className={`form-control form-control-sm ${signosVitales?.glasgow && (Number(signosVitales.glasgow) < 3 || Number(signosVitales.glasgow) > 15) ? 'is-invalid' : 'border-primary'}`}
                 value={signosVitales?.glasgow ?? ''}
-                onChange={e => {
-                  const valor = Number(e.target.value);
-                  setSignosVitales({
-                    ...signosVitales,
-                    glasgow: e.target.value,
-                    aspectoGeneral: valor >= 3 && valor <= 15 ? calcularAspectoGlasgow(valor) : ''
-                  });
-                }}
+                onChange={e => setSignosVitales({ ...signosVitales, glasgow: e.target.value })}
                 placeholder="3-15"
               />
             </div>
             <div className="col-6 col-sm-4 col-md-2">
-              <label className="small fw-bold text-muted">Aspecto General</label>
-              <input type="text" className="form-control form-control-sm bg-light" value={signosVitales?.aspectoGeneral ?? ''} readOnly placeholder="Auto" />
+              <label htmlFor="examen-3-aspecto-general" className="form-label">Nivel de conciencia</label>
+              <input id="examen-3-aspecto-general" type="text" className="form-control form-control-sm bg-light" value={interpretarGlasgow(Number(signosVitales?.glasgow))} readOnly placeholder="Según Glasgow" />
             </div>
           </div>
         </div>
@@ -139,24 +118,23 @@ export const TabExamenFisico: FC<TabExamenFisicoProps> = ({
 
       <div className="col-12 mt-2">
         <div className="card border-0 shadow-sm bg-light p-3">
-          <label className="fw-bold text-secondary small d-block mb-2 text-center">Evaluación nutricional (puntuación Z)</label>
+          <div className="fw-bold text-secondary small d-block mb-2 text-center">Evaluación nutricional, tablas de la OMS (puntuación Z)</div>
           <div className="row text-center g-3">
-            <div className="col-12 col-md-3 border-end">
+            <div className="col-12 col-md-3">
               <div className="small text-muted">IMC</div>
-              <div className="fw-bold fs-5">{renderValue(resultadoIMC)}</div>
-              <span className={`badge rounded-pill bg-light ${resultadoIMC?.color || ''}`}>
-                {resultadoIMC?.interpretacion || 'N/A'}
-              </span>
+              <div className="fw-bold fs-5">{resultadoIMC?.valor || '—'}</div>
+              <div className={`small ${resultadoIMC?.color || 'text-muted'}`}>{resultadoIMC?.interpretacion || 'Escriba peso y talla'}</div>
             </div>
             {[
-              { label: 'Z-Peso/E', value: zPesoEdad },
-              { label: 'Z-Talla/E', value: zTallaEdad },
-              { label: 'Z-IMC/E', value: zIMCEdad }
+              { label: 'Peso para la edad', value: zPesoEdad },
+              { label: 'Talla para la edad', value: zTallaEdad },
+              { label: 'IMC para la edad', value: zIMCEdad }
             ].map((item, idx) => (
-              <div className="col-4 col-md-3" key={idx}>
+              <div className="col-12 col-md-3" key={idx}>
                 <div className="small text-muted fw-bold">{item.label}</div>
-                <div className="fw-bold text-primary">{renderValue(item.value)}</div>
-                <CurvaZGrafica valor={item.value} />
+                <div className="fw-bold fs-5">{item.value.valor || '—'}</div>
+                {item.value.interpretacion && <div className={`small ${item.value.color}`}>{item.value.interpretacion}</div>}
+                <CurvaZGrafica medida={item.value} />
               </div>
             ))}
           </div>
@@ -164,31 +142,31 @@ export const TabExamenFisico: FC<TabExamenFisicoProps> = ({
       </div>
 
       <div className="col-12 mt-3 border-bottom pb-2">
-        <h6 className="text-primary m-0 fw-bold">B. Examen Físico Segmentario</h6>
+        <h3 className="h6 titulo-seccion">Examen físico segmentario</h3>
       </div>
 
       <div className="col-12">
         <div className="card border-0 shadow-sm p-3 bg-light">
           <div className="row g-4">
             <div className="col-12 col-md-4">
-              <label className="small fw-bold text-success border-bottom d-block mb-2">Aspecto General</label>
+              <div className="small fw-bold text-success border-bottom d-block mb-2">Aspecto general</div>
               <div className="d-flex flex-wrap gap-2">
                 {['Consciente', 'Alerta', 'Activo', 'Decaído'].map(item => (
                   <div className="form-check" key={item}>
-                    <input className="form-check-input" type="checkbox" checked={examenSegmentario?.aspecto?.[item] || false} onChange={() => toggleSegmentario('aspecto', item)} />
-                    <label className="form-check-label small">{item}</label>
+                    <input id={`examen-4-${item}`.replace(/\s/g, '-')} className="form-check-input" type="checkbox" checked={examenSegmentario?.aspecto?.[item] || false} onChange={() => toggleSegmentario('aspecto', item)} />
+                    <label htmlFor={`examen-4-${item}`.replace(/\s/g, '-')} className="form-check-label small">{item}</label>
                   </div>
                 ))}
               </div>
             </div>
 
             <div className="col-12 col-md-4">
-              <label className="small fw-bold text-success border-bottom d-block mb-2">Piel y Faneras</label>
+              <div className="small fw-bold text-success border-bottom d-block mb-2">Piel y faneras</div>
               <div className="d-flex flex-wrap gap-2">
                 {['Ictericia', 'Cianosis', 'Rash', 'Normal'].map(item => (
                   <div className="form-check" key={item}>
-                    <input className="form-check-input" type="checkbox" checked={examenSegmentario?.piel?.[item] || false} onChange={() => toggleSegmentario('piel', item)} />
-                    <label className="form-check-label small">{item}</label>
+                    <input id={`examen-5-${item}`.replace(/\s/g, '-')} className="form-check-input" type="checkbox" checked={examenSegmentario?.piel?.[item] || false} onChange={() => toggleSegmentario('piel', item)} />
+                    <label htmlFor={`examen-5-${item}`.replace(/\s/g, '-')} className="form-check-label small">{item}</label>
                   </div>
                 ))}
               </div>
@@ -196,15 +174,15 @@ export const TabExamenFisico: FC<TabExamenFisicoProps> = ({
 
             <div className="col-12 col-md-4">
               <div className="d-flex align-items-center justify-content-between border-bottom mb-2">
-                <label className="small fw-bold text-success mb-0">Cabeza y Cuello</label>
-                <span className="badge text-bg-info" title="Fontanela anterior: se cierra alrededor de los 18-24 meses. Fontanela posterior: se cierra alrededor de los 2-3 meses.">Info</span>
+                <div className="small fw-bold text-success mb-0">Cabeza y cuello</div>
+                <span className="badge text-bg-light" title="Fontanela anterior: se cierra alrededor de los 18-24 meses. Fontanela posterior: se cierra alrededor de los 2-3 meses.">Info</span>
               </div>
               <div className="small text-muted mb-2">Fontanela anterior: 18-24 meses. Fontanela posterior: 2-3 meses.</div>
               <div className="d-flex flex-wrap gap-2">
                 {['Fontanela Anterior', 'Fontanela Posterior', 'Adenopatías', 'Normal', 'Otros'].map(item => (
                   <div className="form-check" key={item}>
-                    <input className="form-check-input" type="checkbox" checked={examenSegmentario?.cabeza?.[item] || false} onChange={() => toggleSegmentario('cabeza', item)} />
-                    <label className="form-check-label small">{item}</label>
+                    <input id={`examen-6-${item}`.replace(/\s/g, '-')} className="form-check-input" type="checkbox" checked={examenSegmentario?.cabeza?.[item] || false} onChange={() => toggleSegmentario('cabeza', item)} />
+                    <label htmlFor={`examen-6-${item}`.replace(/\s/g, '-')} className="form-check-label small">{item}</label>
                   </div>
                 ))}
               </div>
@@ -220,24 +198,24 @@ export const TabExamenFisico: FC<TabExamenFisicoProps> = ({
             </div>
 
             <div className="col-12 col-md-6">
-              <label className="small fw-bold text-success border-bottom d-block mb-2">Cardiopulmonar</label>
+              <div className="small fw-bold text-success border-bottom d-block mb-2">Cardiopulmonar</div>
               <div className="d-flex flex-wrap gap-3">
                 {['Ruidos cardiacos', 'Murmullo vesicular', 'Soplos', 'Crepitantes'].map(item => (
                   <div className="form-check" key={item}>
-                    <input className="form-check-input" type="checkbox" checked={examenSegmentario?.cardio?.[item] || false} onChange={() => toggleSegmentario('cardio', item)} />
-                    <label className="form-check-label small">{item}</label>
+                    <input id={`examen-7-${item}`.replace(/\s/g, '-')} className="form-check-input" type="checkbox" checked={examenSegmentario?.cardio?.[item] || false} onChange={() => toggleSegmentario('cardio', item)} />
+                    <label htmlFor={`examen-7-${item}`.replace(/\s/g, '-')} className="form-check-label small">{item}</label>
                   </div>
                 ))}
               </div>
             </div>
 
             <div className="col-12 col-md-6">
-              <label className="small fw-bold text-success border-bottom d-block mb-2">Abdomen</label>
+              <div className="small fw-bold text-success border-bottom d-block mb-2">Abdomen</div>
               <div className="d-flex flex-wrap gap-3">
                 {['Blando', 'Depresible', 'Hepatomegalia', 'Esplenomegalia'].map(item => (
                   <div className="form-check" key={item}>
-                    <input className="form-check-input" type="checkbox" checked={examenSegmentario?.abdomen?.[item] || false} onChange={() => toggleSegmentario('abdomen', item)} />
-                    <label className="form-check-label small">{item}</label>
+                    <input id={`examen-8-${item}`.replace(/\s/g, '-')} className="form-check-input" type="checkbox" checked={examenSegmentario?.abdomen?.[item] || false} onChange={() => toggleSegmentario('abdomen', item)} />
+                    <label htmlFor={`examen-8-${item}`.replace(/\s/g, '-')} className="form-check-label small">{item}</label>
                   </div>
                 ))}
               </div>
@@ -247,8 +225,8 @@ export const TabExamenFisico: FC<TabExamenFisicoProps> = ({
       </div>
 
       <div className="col-12 mt-3">
-        <label className="small fw-bold">Evolución Clínica / Hallazgos Adicionales</label>
-        <textarea className="form-control" rows={3} value={evolucionClinica} onChange={e => setEvolucionClinica(e.target.value)} placeholder="Describa el resumen del curso de la enfermedad…" />
+        <label htmlFor="examen-9-evolucion-clinica-hallaz" className="form-label">Evolución clínica y hallazgos adicionales</label>
+        <textarea id="examen-9-evolucion-clinica-hallaz" className="form-control" rows={3} value={evolucionClinica} onChange={e => setEvolucionClinica(e.target.value)} placeholder="Describa el resumen del curso de la enfermedad…" />
       </div>
     </div>
   );

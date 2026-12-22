@@ -53,24 +53,24 @@ export const TabAntecedentesPersonales = ({
 
     return (
         <div className="container-fluid p-2">
-            <h6 className="fw-bold text-primary mb-3 border-bottom pb-2">Antecedentes Patológicos Personales</h6>
+            <h3 className="h6 titulo-seccion">Antecedentes patológicos personales</h3>
             
             {/* Enfermedades Crónicas */}
             <div className="mb-4">
-                <label className="fw-bold small d-block mb-2 text-secondary">Enfermedades Crónicas</label>
+                <div className="fw-bold small d-block mb-2 text-secondary">Enfermedades crónicas</div>
                 <div className="d-flex gap-3 flex-wrap">
                     {Object.keys(enfermedadesCronicas).map(k => (
                         <div className="form-check" key={k}>
-                            <input type="checkbox" className="form-check-input" 
+                            <input id={`personal-1-${k}`.replace(/\s/g, '-')} type="checkbox" className="form-check-input" 
                                 disabled={isAntBlocked} 
                                 checked={enfermedadesCronicas[k]} 
                                 onChange={() => setEnfermedadesCronicas({...enfermedadesCronicas, [k]: !enfermedadesCronicas[k]})} />
-                            <label className="form-check-label small">{k}</label>
+                            <label htmlFor={`personal-1-${k}`.replace(/\s/g, '-')} className="form-check-label small">{k}</label>
                         </div>
                     ))}
                 </div>
                 {enfermedadesCronicas['Otros'] && (
-                    <div className="mt-2 animate__animated animate__fadeIn">
+                    <div className="mt-2">
                         <textarea className="form-control form-control-sm" rows={2} disabled={isAntBlocked}
                             placeholder="Describa la otra enfermedad crónica..." 
                             value={descripcionOtrasCronicas} 
@@ -82,54 +82,54 @@ export const TabAntecedentesPersonales = ({
             {/* Hospitalizaciones, Cirugías y Alergias - Grid Responsivo */}
             <div className="row g-4 mb-4">
                 {/* Hospitalizaciones */}
-                <div className="col-12 col-md-4 border-md-end">
+                <div className="col-12 col-md-4 col-xl-12">
                     <div className="form-check form-switch mb-2">
-                        <input className="form-check-input" type="checkbox" checked={hospitalizaciones.tiene} 
+                        <input id="personal-2-hospitalizaciones" className="form-check-input" type="checkbox" checked={hospitalizaciones.tiene} 
                             disabled={isAntBlocked} onChange={e => setHospitalizaciones({...hospitalizaciones, tiene: e.target.checked})} />
-                        <label className="fw-bold small">Hospitalizaciones</label>
+                        <label htmlFor="personal-2-hospitalizaciones" className="form-label">Hospitalizaciones</label>
                     </div>
                     {hospitalizaciones.tiene && (
                         <div className="mt-2">
-                            <label className="x-small text-muted d-block">Causa:</label>
-                            <textarea className="form-control form-control-sm mb-2" placeholder="Describa la causa" 
+                            <label htmlFor="personal-3-causa" className="form-label">Causa:</label>
+                            <textarea id="personal-3-causa" className="form-control form-control-sm mb-2" placeholder="Describa la causa" 
                                 value={hospitalizaciones.descripcion} onChange={e => setHospitalizaciones({...hospitalizaciones, descripcion: e.target.value})} />
-                            <label className="x-small text-muted d-block">Fecha:</label>
-                            <input type="date" className="form-control form-control-sm" max={today}
+                            <label htmlFor="personal-4-fecha" className="form-label">Fecha:</label>
+                            <input id="personal-4-fecha" type="date" className="form-control form-control-sm" max={today}
                                 value={hospitalizaciones.fecha || ''} onChange={e => setHospitalizaciones({...hospitalizaciones, fecha: e.target.value})} />
                         </div>
                     )}
                 </div>
 
                 {/* Cirugías */}
-                <div className="col-12 col-md-4 border-md-end">
+                <div className="col-12 col-md-4 col-xl-12">
                     <div className="form-check form-switch mb-2">
-                        <input className="form-check-input" type="checkbox" checked={cirugias.tiene} 
+                        <input id="personal-5-cirugias-previas" className="form-check-input" type="checkbox" checked={cirugias.tiene} 
                             disabled={isAntBlocked} onChange={e => setCirugias({...cirugias, tiene: e.target.checked})} />
-                        <label className="fw-bold small">Cirugías Previas</label>
+                        <label htmlFor="personal-5-cirugias-previas" className="form-label">Cirugías previas</label>
                     </div>
                     {cirugias.tiene && (
                         <div className="mt-2">
-                            <label className="x-small text-muted d-block">Tipo de Cirugía:</label>
-                            <textarea className="form-control form-control-sm mb-2" placeholder="Ej: Apendicectomía" 
+                            <label htmlFor="personal-6-tipo-de-cirugia" className="form-label">Tipo de Cirugía:</label>
+                            <textarea id="personal-6-tipo-de-cirugia" className="form-control form-control-sm mb-2" placeholder="Ej: Apendicectomía" 
                                 value={cirugias.descripcion} onChange={e => setCirugias({...cirugias, descripcion: e.target.value})} />
-                            <label className="x-small text-muted d-block">Fecha:</label>
-                            <input type="date" className="form-control form-control-sm" max={today}
+                            <label htmlFor="personal-7-fecha" className="form-label">Fecha:</label>
+                            <input id="personal-7-fecha" type="date" className="form-control form-control-sm" max={today}
                                 value={cirugias.fecha || ''} onChange={e => setCirugias({...cirugias, fecha: e.target.value})} />
                         </div>
                     )}
                 </div>
 
                 {/* Alergias */}
-                <div className="col-12 col-md-4">
+                <div className="col-12 col-md-4 col-xl-12">
                     <div className="form-check form-switch mb-2">
-                        <input className="form-check-input" type="checkbox" checked={alergias.tiene} 
+                        <input id="personal-8-alergias" className="form-check-input" type="checkbox" checked={alergias.tiene} 
                             disabled={isAntBlocked} onChange={e => setAlergias({...alergias, tiene: e.target.checked})} />
-                        <label className="fw-bold small">Alergias</label>
+                        <label htmlFor="personal-8-alergias" className="form-label">Alergias</label>
                     </div>
                     {alergias.tiene && (
                         <div className="mt-2">
-                            <label className="x-small text-muted d-block">Tipo/Alimento/Fármaco:</label>
-                            <textarea className="form-control form-control-sm" 
+                            <label htmlFor="personal-9-tipo-alimento-farmaco" className="form-label">Alimento o fármaco</label>
+                            <textarea id="personal-9-tipo-alimento-farmaco" className="form-control form-control-sm" 
                                 placeholder="Ej: Penicilina, Mariscos..." 
                                 value={alergias.descripcion} 
                                 onChange={e => setAlergias({...alergias, descripcion: e.target.value})} />
@@ -139,7 +139,7 @@ export const TabAntecedentesPersonales = ({
             </div>
 
             {/* Antecedentes Familiares */}
-            <h6 className="fw-bold text-primary mb-3 border-bottom pb-2">Antecedentes Familiares (1er Grado)</h6>
+            <h3 className="h6 titulo-seccion">Antecedentes familiares (primer grado)</h3>
             <div className="d-flex gap-3 flex-wrap mb-3">
                 {['HTA', 'Diabetes', 'Cáncer', 'Enfermedades Genéticas', 'Ninguna', 'Otros'].map(f => (
                     <div className="form-check" key={f}>
@@ -155,7 +155,7 @@ export const TabAntecedentesPersonales = ({
 
             {/* Input especial para "Otros" (Estilo Diagnóstico) */}
             {familiares['Otros'] && (
-                <div className="row g-2 mb-3 animate__animated animate__fadeIn">
+                <div className="row g-2 mb-3">
                     <div className="col-4 col-md-2">
                         <input type="text" className="form-control form-control-sm" placeholder="CIE-10" disabled={isAntBlocked} />
                     </div>

@@ -1,7 +1,10 @@
-# HCE Pediátrica
+# SoftPediaCare
 
 Historia Clínica Electrónica pediátrica que funciona sin conexión: el personal registra
 pacientes y consultas en el navegador y los datos se sincronizan con el servidor cuando hay red.
+
+**Demostración en línea:** <https://softpediacare.vercel.app>. Se entra con un clic, sin cuenta.
+Usa pacientes ficticios y no envía nada a ningún servidor: lo que se escribe queda en el navegador.
 
 | Parte | Tecnología | Carpeta |
 |---|---|---|
@@ -14,16 +17,15 @@ pacientes y consultas en el navegador y los datos se sincronizan con el servidor
 
 Requisito: Docker Desktop en ejecución.
 
+**En Windows:** haga doble clic en `start.bat`. La primera vez crea `.env` con claves propias,
+inicia todo, abre el navegador y muestra el usuario y la contraseña iniciales.
+
+**En otros sistemas:**
+
 1. Copie `.env.example` como `.env` y defina **sus propios valores** para
-   `MYSQL_ROOT_PASSWORD`, `HCE_ADMIN_USERNAME`, `HCE_ADMIN_PASSWORD` y `JWT_SECRET` (mínimo 32 caracteres
-   aleatorios). El sistema no arranca con los valores de ejemplo.
-2. Inicie los servicios:
-
-   ```bash
-   docker compose up -d --build
-   ```
-
-   En Windows también puede usar `start.bat`.
+   `MYSQL_ROOT_PASSWORD`, `HCE_ADMIN_USERNAME`, `HCE_ADMIN_PASSWORD` y `JWT_SECRET` (mínimo 32
+   caracteres aleatorios). El sistema no arranca con los valores de ejemplo.
+2. Inicie los servicios con `docker compose up -d --build`.
 3. Abra <http://localhost>. El único usuario inicial es el administrador de
    `HCE_ADMIN_USERNAME`, con la contraseña de `HCE_ADMIN_PASSWORD`. Cámbiela desde
    **Cambiar contraseña** y cree el resto del personal en **Usuarios**.
@@ -66,6 +68,8 @@ npm run dev
 
 Para desarrollar con Vite, añada `http://localhost:5173` a `ALLOWED_ORIGINS` y cree
 `hce_frontend/.env.development.local` con `VITE_API_URL=http://localhost:8080/api`.
+
+Para trabajar sin servidor, con pacientes ficticios: `npm run dev:demo`.
 
 ### Pruebas y calidad
 

@@ -35,7 +35,22 @@ export function clearStoredSession() {
     localStorage.removeItem(CLAVE_SESION);
 }
 
-export function handleUnauthorized(message = 'Su sesion expiro. Inicie sesion nuevamente.') {
+/** Comprueba las credenciales y guarda el perfil; el JWT queda en una cookie HttpOnly. */
+export async function iniciarSesion(username: string, password: string): Promise<UsuarioSesion> {
+    const response = await fetch(`${API_BASE_URL}/auth/login`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password })
+    }).catch(() => { throw new Error('No hay conexión con el servidor. Revise la red e inténtelo de nuevo.'); });
+
+    const datos = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(datos.error || datos.message || 'Usuario o contraseña incorrectos');
+    localStorage.setItem(CLAVE_SESION, JSON.stringify(datos));
+    return datos;
+}
+
+export function handleUnauthorized(message = 'Su sesión expiró. Inicie sesión nuevamente.') {
     clearStoredSession();
     window.alert(message);
     window.location.replace('/');

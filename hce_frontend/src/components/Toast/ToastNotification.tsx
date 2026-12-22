@@ -2,7 +2,10 @@
 // Sistema de notificaciones toast para feedback del usuario
 
 import { useCallback, useEffect, useState } from 'react';
+import { CircleAlert, CircleCheck, Info, TriangleAlert, X } from 'lucide-react';
 import './ToastNotification.css';
+
+const ICONOS = { info: Info, success: CircleCheck, warning: TriangleAlert, error: CircleAlert };
 
 export type ToastType = 'info' | 'success' | 'warning' | 'error';
 
@@ -23,7 +26,7 @@ export function ToastNotification({ toast, onDismiss }: ToastNotificationProps) 
 
     const handleDismiss = useCallback(() => {
         setIsExiting(true);
-        setTimeout(() => onDismiss(toast.id), 300);
+        setTimeout(() => onDismiss(toast.id), 200);
     }, [onDismiss, toast.id]);
 
     useEffect(() => {
@@ -33,21 +36,16 @@ export function ToastNotification({ toast, onDismiss }: ToastNotificationProps) 
         }
     }, [toast.duration, handleDismiss]);
 
-    const iconMap = {
-        info: 'bi-info-circle-fill',
-        success: 'bi-check-circle-fill',
-        warning: 'bi-exclamation-triangle-fill',
-        error: 'bi-x-circle-fill'
-    };
+    const Icono = ICONOS[toast.type];
 
     return (
-        <div role={toast.type === 'error' ? 'alert' : 'status'} className={`toast-notification toast-${toast.type} ${isExiting ? 'toast-exit' : 'toast-enter'}`}>
+        <div role={toast.type === 'error' ? 'alert' : 'status'} className={`toast-notification toast-${toast.type} ${isExiting ? 'toast-exit' : ''}`}>
             <div className="toast-content">
-                <i className={`bi ${iconMap[toast.type]} toast-icon`} aria-hidden="true"></i>
+                <Icono size={18} className="toast-icon" aria-hidden="true" />
                 <span className="toast-message">{toast.message}</span>
             </div>
             <button type="button" className="toast-close" aria-label="Cerrar aviso" onClick={handleDismiss}>
-                <i className="bi bi-x" aria-hidden="true"></i>
+                <X size={16} aria-hidden="true" />
             </button>
         </div>
     );

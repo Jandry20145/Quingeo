@@ -3,13 +3,18 @@ import { useEffect, useState } from "react";
 import { LayoutDashboard, History, UserPlus, Search, FileText, Menu, X, Users, RefreshCw, KeyRound, LogOut, CircleCheck, CloudUpload, CircleAlert, WifiOff, LoaderCircle } from "lucide-react";
 import { syncService, type SyncStatus } from "../../services/syncService";
 import { cerrarSesion, esAdmin, getUsuarioActual, nombreVisible } from "../../services/authSession";
+import { Marca } from "../Marca";
+import { DEMO } from "../../config/demo";
 import "./Sidebar.css";
+
+const CARGOS: Record<string, string> = { admin: "Administrador", medico: "Médico", posgradista: "Posgradista" };
+const cambios = (n: number) => `${n} ${n === 1 ? "cambio" : "cambios"}`;
 
 function textoEstado(estado: SyncStatus | null): string {
   if (!estado) return "Comprobando…";
   if (estado.syncing) return "Sincronizando…";
-  if (estado.failedChanges > 0) return `${estado.failedChanges} cambio(s) rechazado(s)`;
-  if (estado.pendingChanges > 0) return `${estado.pendingChanges} cambio(s) por subir`;
+  if (estado.failedChanges > 0) return `${cambios(estado.failedChanges)} por corregir`;
+  if (estado.pendingChanges > 0) return `${cambios(estado.pendingChanges)} por subir`;
   if (!estado.online) return "Sin conexión";
   return "Todo sincronizado";
 }
@@ -58,13 +63,21 @@ export default function Sidebar() {
     };
   }, []);
 
+  // En el teléfono el menú también se cierra con Escape.
+  useEffect(() => {
+    if (!open) return;
+    const cerrar = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    window.addEventListener("keydown", cerrar);
+    return () => window.removeEventListener("keydown", cerrar);
+  }, [open]);
+
   const salir = async () => {
     setSaliendo(true);
     const { cambiosConservados } = await cerrarSesion(() => syncService.syncUp());
     if (cambiosConservados > 0) {
       window.alert(
-        `Quedan ${cambiosConservados} cambio(s) sin subir al servidor. ` +
-        "Se conservan en este equipo y se enviarán la próxima vez que inicie sesión con conexión."
+        `Hay ${cambios(cambiosConservados)} sin subir al servidor. ` +
+        "Todo se conserva en este equipo y se enviará la próxima vez que inicie sesión con conexión."
       );
     }
     navigate("/");
@@ -74,27 +87,24 @@ export default function Sidebar() {
     <>
       {/* BARRA SUPERIOR EN TELÉFONO Y TABLETA */}
       <div className="topbar-movil">
-        <button type="button" className="menu-toggle" onClick={() => setOpen(true)} aria-label="Abrir menú">
+        <button type="button" className="menu-toggle" onClick={() => setOpen(true)} aria-label="Abrir menú" aria-expanded={open} aria-controls="menu-lateral">
           <Menu size={22} />
         </button>
-        <NavLink to="/dashboard" className="wordmark" aria-label="HCE Pediátrica, ir al panel">HCE Pediátrica</NavLink>
+        <NavLink to="/dashboard" className="enlace-marca" aria-label="SoftPediaCare, ir al panel"><Marca /></NavLink>
       </div>
 
       {/* OVERLAY */}
       {open && <div className="sidebar-overlay" onClick={() => setOpen(false)} />}
 
-      <aside className={`sidebar ${open ? "open" : ""}`}>
+      <aside id="menu-lateral" className={`sidebar ${open ? "open" : ""}`}>
         <div className="sidebar-header">
-          <div>
-            <NavLink to="/dashboard" className="wordmark" aria-label="HCE Pediátrica, ir al panel">HCE Pediátrica</NavLink>
-            <span className="sidebar-lugar">Historia clínica electrónica</span>
-          </div>
+          <NavLink to="/dashboard" className="enlace-marca" aria-label="SoftPediaCare, ir al panel"><Marca /></NavLink>
           <button type="button" className="close-btn" onClick={() => setOpen(false)} aria-label="Cerrar menú">
             <X size={20} />
           </button>
         </div>
 
-        <nav>
+        <nav aria-label="Principal">
           <NavLink to="/dashboard" className="nav-item" onClick={() => setOpen(false)}>
             <LayoutDashboard size={18} /> Panel
           </NavLink>
@@ -138,11 +148,13 @@ export default function Sidebar() {
 
           <div className="sidebar-usuario">
             <div className="sidebar-usuario-nombre">{nombreVisible(usuario)}</div>
-            <div className="sidebar-usuario-cargo">{usuario?.cargo || "Médico"}</div>
+            <div className="sidebar-usuario-cargo">{CARGOS[usuario?.cargo ?? ""] ?? usuario?.cargo ?? "Médico"}</div>
           </div>
-          <NavLink to="/cuenta/password" className="sidebar-accion" onClick={() => setOpen(false)}>
-            <KeyRound size={16} /> Cambiar contraseña
-          </NavLink>
+          {!DEMO && (
+            <NavLink to="/cuenta/password" className="sidebar-accion" onClick={() => setOpen(false)}>
+              <KeyRound size={16} /> Cambiar contraseña
+            </NavLink>
+          )}
           <button type="button" className="sidebar-accion sidebar-salir" onClick={salir} disabled={saliendo}>
             <LogOut size={16} /> {saliendo ? "Cerrando…" : "Cerrar sesión"}
           </button>

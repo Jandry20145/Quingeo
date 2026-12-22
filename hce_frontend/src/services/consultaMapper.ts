@@ -53,12 +53,13 @@ export interface ConsultaParaServidor {
     hora?: string;
     motivo: string;
     enfermedadActual: string;
-    peso: number;
-    talla: number;
-    temperatura: number;
-    fc: number;
-    fr: number;
-    spo2: number;
+    /** Los signos que no se midieron viajan como null, no como 0. */
+    peso: number | null;
+    talla: number | null;
+    temperatura: number | null;
+    fc: number | null;
+    fr: number | null;
+    spo2: number | null;
     perimetroCefalico: number | null;
     diagnosticoTexto: string;
     tipoDiagnostico: string;
@@ -155,13 +156,22 @@ export function mapConsultaBackendToFrontend(consulta: ConsultaBackend): Consult
     };
 }
 
-const decimal = (valor: string | number | undefined) => parseFloat(String(valor ?? ''));
-const entero = (valor: string | number | undefined) => parseInt(String(valor ?? ''), 10);
+const decimal = (valor: string | number | undefined) => {
+    const n = parseFloat(String(valor ?? ''));
+    return Number.isNaN(n) ? null : n;
+};
+const entero = (valor: string | number | undefined) => {
+    const n = decimal(valor);
+    return n === null ? null : Math.round(n);
+};
 
 export function mapConsultaFrontendToBackend(consulta: Partial<Consulta>, idPaciente: number | undefined, uuidPaciente?: string): ConsultaParaServidor {
     // Fecha y hora en el formato que espera el servidor, sea cual sea el formato guardado.
     const fechaServidor = fechaISO(consulta.fecha) ?? consulta.fecha;
     const horaServidor = horaISO(consulta.hora);
+
+    // El formulario los guarda en el examen físico; signosVitales es de consultas antiguas.
+    const vitales = consulta.examenFisico?.vitales ?? consulta.signosVitales ?? {};
 
     const diagnosticoPrincipal: Partial<Diagnostico> = consulta.diagnostico?.principal || {};
     const tipoDiagnostico = diagnosticoPrincipal.tipo === 'Definitivo' ? 'DEFINITIVO' : 'PRESUNTIVO';
@@ -187,15 +197,13 @@ export function mapConsultaFrontendToBackend(consulta: Partial<Consulta>, idPaci
         motivo: consulta.motivo || consulta.motivoConsulta || 'Sin motivo',
         enfermedadActual: consulta.enfermedadActual || 'Sin enfermedad actual',
 
-        peso: decimal(consulta.signosVitales?.peso) || 0,
-        talla: decimal(consulta.signosVitales?.talla) || 0,
-        temperatura: decimal(consulta.signosVitales?.temperatura) || 0,
-        fc: entero(consulta.signosVitales?.fc) || 0,
-        fr: entero(consulta.signosVitales?.fr) || 0,
-        spo2: entero(consulta.signosVitales?.spo2) || 0,
-        perimetroCefalico: consulta.signosVitales?.perimetroCefalico
-            ? decimal(consulta.signosVitales.perimetroCefalico)
-            : null,
+        peso: decimal(vitales.peso),
+        talla: decimal(vitales.talla),
+        temperatura: decimal(vitales.temperatura),
+        fc: entero(vitales.fc),
+        fr: entero(vitales.fr),
+        spo2: entero(vitales.spo2),
+        perimetroCefalico: decimal(vitales.perimetroCefalico),
 
         diagnosticoTexto: [diagnosticoPrincipal.cie10, diagnosticoPrincipal.descripcion].filter(Boolean).join(' - ') || 'Sin diagnóstico',
         tipoDiagnostico,

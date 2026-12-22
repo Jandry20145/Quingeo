@@ -1,4 +1,5 @@
 import React from 'react';
+import { Printer } from 'lucide-react';
 import type { Paciente } from '../../../models/Paciente';
 
 export const ReporteCompletoHCE = ({ paciente }: { paciente: Paciente | null }) => {
@@ -8,8 +9,8 @@ export const ReporteCompletoHCE = ({ paciente }: { paciente: Paciente | null }) 
     const ultimaConsulta = paciente.historiaClinica?.[paciente.historiaClinica.length - 1];
 
     const renderSeccion = (titulo: string, contenido: React.ReactNode) => (
-        <div className="mb-4 border rounded shadow-sm bg-white overflow-hidden">
-            <div className="bg-primary text-white px-3 py-2 fw-bold small text-uppercase">
+        <div className="mb-4 border rounded-4 bg-white overflow-hidden">
+            <div className="bg-light px-3 py-2 fw-bold">
                 {titulo}
             </div>
             <div className="p-3 small">{contenido}</div>
@@ -25,7 +26,7 @@ export const ReporteCompletoHCE = ({ paciente }: { paciente: Paciente | null }) 
                 </div>
                 <div className="page-header-actions">
                     <button type="button" className="btn btn-light d-print-none" onClick={() => window.print()}>
-                        <i className="bi bi-printer" aria-hidden="true"></i> Imprimir
+                        <Printer size={18} aria-hidden="true" /> Imprimir
                     </button>
                 </div>
             </header>
@@ -75,7 +76,7 @@ export const ReporteCompletoHCE = ({ paciente }: { paciente: Paciente | null }) 
                                 Object.entries(ultimaConsulta.antecedentes?.personales?.enfermedadesCronicas || {})
                                     .filter(([, v]) => v).map(([k]) => k).join(", ") || "Ninguna"
                             }</div>
-                            <div className="col-12 text-danger fw-bold"><strong>Alergias:</strong> {
+                            <div className="col-12 text-danger"><strong>Alergias:</strong> {
                                 ultimaConsulta.antecedentes?.personales?.alergias?.tiene
                                     ? ultimaConsulta.antecedentes.personales.alergias.descripcion
                                     : "Sin alergias conocidas"

@@ -1,5 +1,9 @@
 import { useCallback, useState, useEffect } from 'react';
 import { KeyRound } from 'lucide-react';
+import { Dialogo } from '../../components/Dialogo';
+import { useToast } from '../../contexts/ToastContext';
+
+const CARGOS: Record<string, string> = { admin: 'Administrador', medico: 'Médico', posgradista: 'Posgradista' };
 
 interface Usuario {
   idPersonal: number;
@@ -13,6 +17,7 @@ const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
 export default function AdminUsuarios() {
   const [usuarios, setUsuarios] = useState<Usuario[]>([]);
+  const { showSuccessToast } = useToast();
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
   
@@ -28,7 +33,6 @@ export default function AdminUsuarios() {
   const [restablecer, setRestablecer] = useState<Usuario | null>(null);
   const [claveNueva, setClaveNueva] = useState('');
   const [errorClave, setErrorClave] = useState('');
-  const [avisoClave, setAvisoClave] = useState('');
   const [guardandoClave, setGuardandoClave] = useState(false);
 
   const abrirRestablecer = (u: Usuario) => {
@@ -57,7 +61,7 @@ export default function AdminUsuarios() {
         const data = await response.json().catch(() => ({}));
         throw new Error(data.message || 'No se pudo restablecer la contraseña.');
       }
-      setAvisoClave(`Contraseña de ${restablecer.username} restablecida. Pídale que la cambie al entrar.`);
+      showSuccessToast(`Contraseña de ${restablecer.username} restablecida. Pídale que la cambie al entrar.`);
       setRestablecer(null);
     } catch (err) {
       setErrorClave(err instanceof Error ? err.message : 'No se pudo restablecer la contraseña.');
@@ -103,7 +107,7 @@ export default function AdminUsuarios() {
         throw new Error(data.error || data.message || 'Error al crear usuario');
       }
 
-      alert('Usuario creado con éxito');
+      showSuccessToast(`Usuario ${nuevoUsuario.username} creado`);
       setNuevoUsuario({ username: '', password: '', nombres: '', apellidos: '', cargo: 'medico' });
       cargarUsuarios();
     } catch (err) {
@@ -115,7 +119,7 @@ export default function AdminUsuarios() {
     <div>
       <header className="page-header">
         <div>
-          <h1>Gestión de usuarios</h1>
+          <h1>Usuarios</h1>
           <p>Personal con acceso al sistema.</p>
         </div>
         <div className="page-header-actions">
@@ -131,30 +135,30 @@ export default function AdminUsuarios() {
             <h2 className="h5 mb-3">Nuevo usuario</h2>
             <form onSubmit={handleSubmit}>
               <div className="mb-3">
-                <label className="form-label">Usuario</label>
-                <input type="text" className="form-control" value={nuevoUsuario.username} onChange={e => setNuevoUsuario({...nuevoUsuario, username: e.target.value})} required />
+                <label htmlFor="usuario-1-usuario" className="form-label">Usuario</label>
+                <input id="usuario-1-usuario" type="text" className="form-control" value={nuevoUsuario.username} onChange={e => setNuevoUsuario({...nuevoUsuario, username: e.target.value})} required />
               </div>
               <div className="mb-3">
-                <label className="form-label">Contraseña</label>
-                <input type="password" className="form-control" value={nuevoUsuario.password} onChange={e => setNuevoUsuario({...nuevoUsuario, password: e.target.value})} required />
+                <label htmlFor="usuario-2-contrasena" className="form-label">Contraseña</label>
+                <input id="usuario-2-contrasena" type="password" className="form-control" autoComplete="new-password" minLength={8} value={nuevoUsuario.password} onChange={e => setNuevoUsuario({...nuevoUsuario, password: e.target.value})} required />
               </div>
               <div className="mb-3">
-                <label className="form-label">Nombres</label>
-                <input type="text" className="form-control" value={nuevoUsuario.nombres} onChange={e => setNuevoUsuario({...nuevoUsuario, nombres: e.target.value})} required />
+                <label htmlFor="usuario-3-nombres" className="form-label">Nombres</label>
+                <input id="usuario-3-nombres" type="text" className="form-control" value={nuevoUsuario.nombres} onChange={e => setNuevoUsuario({...nuevoUsuario, nombres: e.target.value})} required />
               </div>
               <div className="mb-3">
-                <label className="form-label">Apellidos</label>
-                <input type="text" className="form-control" value={nuevoUsuario.apellidos} onChange={e => setNuevoUsuario({...nuevoUsuario, apellidos: e.target.value})} required />
+                <label htmlFor="usuario-4-apellidos" className="form-label">Apellidos</label>
+                <input id="usuario-4-apellidos" type="text" className="form-control" value={nuevoUsuario.apellidos} onChange={e => setNuevoUsuario({...nuevoUsuario, apellidos: e.target.value})} required />
               </div>
               <div className="mb-3">
-                <label className="form-label">Cargo</label>
-                <select className="form-select" value={nuevoUsuario.cargo} onChange={e => setNuevoUsuario({...nuevoUsuario, cargo: e.target.value})}>
+                <label htmlFor="usuario-5-cargo" className="form-label">Cargo</label>
+                <select id="usuario-5-cargo" className="form-select" value={nuevoUsuario.cargo} onChange={e => setNuevoUsuario({...nuevoUsuario, cargo: e.target.value})}>
                   <option value="admin">Administrador</option>
                   <option value="medico">Médico</option>
                   <option value="posgradista">Posgradista</option>
                 </select>
               </div>
-              {error && <div className="alert alert-danger py-2 small">{error}</div>}
+              {error && <div className="alert alert-danger py-2 small" role="alert">{error}</div>}
               <button type="submit" className="btn btn-primary w-100">Crear usuario</button>
             </form>
           </div>
@@ -180,7 +184,7 @@ export default function AdminUsuarios() {
                     <tr key={u.idPersonal}>
                       <td><span className="dato registro-nombre">{u.username}</span></td>
                       <td data-label="Nombre">{u.nombres} {u.apellidos}</td>
-                      <td data-label="Cargo" className="text-capitalize"><span className={`badge ${u.cargo === 'admin' ? 'bg-primary' : 'bg-light'}`}>{u.cargo}</span></td>
+                      <td data-label="Cargo" ><span className={`badge ${u.cargo === 'admin' ? 'bg-primary' : 'bg-light'}`}>{CARGOS[u.cargo] ?? u.cargo}</span></td>
                       <td data-label="ID"><span className="dato text-muted">{u.idPersonal}</span></td>
                       <td>
                         <div className="acciones">
@@ -197,16 +201,10 @@ export default function AdminUsuarios() {
           </div>
         </div>
       </div>
-      {avisoClave && <div className="alert alert-success mt-3" role="status">{avisoClave}</div>}
 
       {restablecer && (
-        <div className="modal show d-block modal-hce" role="dialog" aria-modal="true" aria-labelledby="titulo-restablecer">
-          <div className="modal-dialog modal-dialog-centered">
-            <form className="modal-content" onSubmit={guardarClave}>
-              <div className="modal-header">
-                <h2 className="modal-title h5" id="titulo-restablecer">Restablecer contraseña de {restablecer.username}</h2>
-                <button type="button" className="btn-close" aria-label="Cerrar" onClick={() => setRestablecer(null)}></button>
-              </div>
+        <Dialogo titulo={`Restablecer contraseña de ${restablecer.username}`} onCerrar={() => setRestablecer(null)}>
+            <form onSubmit={guardarClave}>
               <div className="modal-body">
                 <p className="text-muted">Use esto cuando el usuario olvidó su contraseña. Después, pídale que la cambie desde "Cambiar contraseña".</p>
                 <label htmlFor="clave-restablecida" className="form-label">Contraseña nueva</label>
@@ -220,8 +218,7 @@ export default function AdminUsuarios() {
                 <button type="submit" className="btn btn-primary" disabled={guardandoClave}>{guardandoClave ? 'Guardando…' : 'Restablecer'}</button>
               </div>
             </form>
-          </div>
-        </div>
+        </Dialogo>
       )}
     </div>
   );

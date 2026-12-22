@@ -28,3 +28,10 @@ export function partirNombre(valor?: string | null): NombrePartido {
     segundo: palabras.slice(fin + 1).join(' '),
   }
 }
+
+const sinTildes = (texto: string) => texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
+/** Búsqueda que ignora tildes y mayúsculas: "guaman" encuentra a "Guamán". */
+export function contieneTexto(texto: string, busqueda: string): boolean {
+  return sinTildes(texto).includes(sinTildes(busqueda.trim()));
+}

@@ -33,6 +33,12 @@ describe('mapConsultaFrontendToBackend', () => {
     expect(enviado.perimetroCefalico).toBeNull()
   })
 
+  it('toma los signos vitales del examen físico, donde los guarda el formulario, y no inventa ceros', () => {
+    const { signosVitales: vitales, ...sinSignos } = consultaLocal
+    const delFormulario = mapConsultaFrontendToBackend({ ...sinSignos, examenFisico: { vitales: { ...vitales, fc: '' } } }, 42)
+    expect(delFormulario).toMatchObject({ peso: 15.2, talla: 98, temperatura: 38.5, fc: null, fr: 24, spo2: 97 })
+  })
+
   it('arma el diagnóstico, el plan y los estudios', () => {
     expect(enviado.diagnosticoTexto).toBe('J00 - Rinofaringitis aguda')
     expect(enviado.tipoDiagnostico).toBe('DEFINITIVO')

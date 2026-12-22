@@ -47,19 +47,19 @@ interface Props {
 }
 
 export const TabsConsultaActual = ({ tabActiva, setTabActiva, anamnesis, fisico, diagnostico }: Props) => (
-    <div className="mt-5">
-        <ul className="nav nav-pills mb-4 bg-light p-2 rounded shadow-sm justify-content-center">
+    <div>
+        <ul className="nav nav-tabs mb-4" role="tablist">
             {[
                 { id: 'anamnesis', label: 'Anamnesis' },
-                { id: 'fisico', label: 'Examen Físico' },
+                { id: 'fisico', label: 'Examen físico' },
                 { id: 'diagnostico', label: 'Diagnóstico' }
             ].map((t) => (
-                <li className="nav-item" key={t.id}>
-                    <button className={`nav-link px-4 ${tabActiva === t.id ? 'active shadow-sm' : 'text-secondary'}`} onClick={() => setTabActiva(t.id)}>{t.label}</button>
+                <li className="nav-item" role="presentation" key={t.id}>
+                    <button type="button" role="tab" id={`pestana-${t.id}`} aria-selected={tabActiva === t.id} aria-controls="panel-consulta" className={`nav-link ${tabActiva === t.id ? 'active' : ''}`} onClick={() => setTabActiva(t.id)}>{t.label}</button>
                 </li>
             ))}
         </ul>
-        <div className="tab-content border rounded p-4 bg-white shadow-sm mb-5">
+        <div className="card card-body" role="tabpanel" id="panel-consulta" aria-labelledby={`pestana-${tabActiva}`}>
             {tabActiva === 'anamnesis' && <TabAnamnesis {...anamnesis} />}
             {tabActiva === 'fisico' && (
                 <TabExamenFisico

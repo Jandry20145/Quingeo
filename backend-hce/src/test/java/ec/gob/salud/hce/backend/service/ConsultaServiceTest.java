@@ -7,6 +7,8 @@ import ec.gob.salud.hce.backend.repository.ConsultaRepository;
 import ec.gob.salud.hce.backend.repository.HistoriaClinicaRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.security.access.AccessDeniedException;
@@ -118,8 +120,32 @@ class ConsultaServiceTest {
     }
 
     @Test
-    void conservaElPerimetroCefalicoEntre24Y36Meses() {
+    void guardaLosSignosVitalesYDejaVaciosLosQueNoSeMidieron() {
         Paciente paciente = pacienteDeEdad(30);
+        iniciarSesionComo("medico_real");
+        ConsultaDTO dto = consultaDto(paciente.getIdPaciente());
+        dto.setPeso(12.9);
+        dto.setTalla(90.0);
+        dto.setTemperatura(null);
+        dto.setFc(118);
+        dto.setFr(null);
+        dto.setSpo2(null);
+
+        consultaService.guardarConsultaCompleta(dto);
+
+        ConsultaDTO guardada = consultaService.listarPorPaciente(paciente.getIdPaciente()).get(0);
+        assertThat(guardada.getPeso()).isEqualTo(12.9);
+        assertThat(guardada.getTalla()).isEqualTo(90.0);
+        assertThat(guardada.getFc()).isEqualTo(118);
+        assertThat(guardada.getTemperatura()).isNull();
+        assertThat(guardada.getFr()).isNull();
+        assertThat(guardada.getSpo2()).isNull();
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {0, 11, 30, 36})
+    void conservaElPerimetroCefalicoHastaLos3Anios(int edadMeses) {
+        Paciente paciente = pacienteDeEdad(edadMeses);
         iniciarSesionComo("medico_real");
         ConsultaDTO dto = consultaDto(paciente.getIdPaciente());
         dto.setPerimetroCefalico(48.5);
@@ -130,7 +156,7 @@ class ConsultaServiceTest {
     }
 
     @Test
-    void descartaElPerimetroCefalicoFueraDelRangoDeEdad() {
+    void descartaElPerimetroCefalicoDespuesDeLos3Anios() {
         Paciente paciente = pacienteDeEdad(60);
         iniciarSesionComo("medico_real");
         ConsultaDTO dto = consultaDto(paciente.getIdPaciente());

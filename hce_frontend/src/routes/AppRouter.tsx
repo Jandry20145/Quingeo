@@ -1,21 +1,23 @@
 import { BrowserRouter, Routes, Route, Navigate, useParams } from 'react-router-dom';
 import Login from '../pages/auth/Login';
 import MainLayout from '../components/layout/MainLayout';
-import Dashboard from '../pages/dashboard/Dashboard';
-import RegistroPaciente from '../pages/pacientes/RegistroPaciente';
-import ConsultaPacientes from '../pages/pacientes/ConsultaPacientes';
-import ActualizarPaciente from '../pages/pacientes/ActualizarPaciente';
-import HistorialConsultas from '../pages/historial/historialConsultasCorre';
-import HistorialIndex from '../pages/historial/HistorialIndex';
-import VerHistorialCompleto from '../pages/historial/VerHistorialCompleto';
-import HistorialUsuarios from '../pages/dashboard/HistorialUsuarios';
-import AdminUsuarios from '../pages/admin/AdminUsuarios';
-import CambiarPassword from '../pages/cuenta/CambiarPassword';
 import { esAdmin } from '../services/authSession';
-import { ReporteCompletoHCE } from '../pages/historial/components/ReporteCompletoHCE';
 import { obtenerPacientes } from '../services/dbPacienteService';
-import { useState, useEffect } from 'react';
+import { lazy, useState, useEffect } from 'react';
 import type { Paciente } from '../models/Paciente';
+
+// Cada pantalla se descarga al abrirla: la primera carga es más ligera.
+const Dashboard = lazy(() => import('../pages/dashboard/Dashboard'));
+const RegistroPaciente = lazy(() => import('../pages/pacientes/RegistroPaciente'));
+const ConsultaPacientes = lazy(() => import('../pages/pacientes/ConsultaPacientes'));
+const ActualizarPaciente = lazy(() => import('../pages/pacientes/ActualizarPaciente'));
+const HistorialConsultas = lazy(() => import('../pages/historial/historialConsultasCorre'));
+const HistorialIndex = lazy(() => import('../pages/historial/HistorialIndex'));
+const VerHistorialCompleto = lazy(() => import('../pages/historial/VerHistorialCompleto'));
+const HistorialUsuarios = lazy(() => import('../pages/dashboard/HistorialUsuarios'));
+const AdminUsuarios = lazy(() => import('../pages/admin/AdminUsuarios'));
+const CambiarPassword = lazy(() => import('../pages/cuenta/CambiarPassword'));
+const ReporteCompletoHCE = lazy(() => import('../pages/historial/components/ReporteCompletoHCE').then(m => ({ default: m.ReporteCompletoHCE })));
 
 // Wrapper para cargar paciente por cédula para el reporte
 const ReporteHCEWrapper = () => {
@@ -63,6 +65,7 @@ export default function AppRouter() {
           <Route path="/admin/usuarios" element={<SoloAdmin><AdminUsuarios /></SoloAdmin>} />
           <Route path="/cuenta/password" element={<CambiarPassword />} />
         </Route>
+        <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Routes>
     </BrowserRouter>
   );

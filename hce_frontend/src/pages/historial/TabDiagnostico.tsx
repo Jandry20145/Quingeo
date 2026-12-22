@@ -1,4 +1,5 @@
 import { useEffect, useState, type Dispatch, type FC, type SetStateAction } from 'react';
+import { CirclePlus, Trash2 } from 'lucide-react';
 import { db } from '../../db/db';
 import { API_BASE_URL, handleUnauthorized } from '../../services/authSession';
 import type { Diagnostico, PlanFarmacologico, PlanNoFarmacologico, ResultadoExamen, TipoDiagnostico } from '../../models/Consulta';
@@ -128,12 +129,13 @@ const Cie10Autocomplete: FC<Cie10AutocompleteProps> = ({ id, label, value, onCha
 
   return (
     <div className="position-relative">
-      {label && <label className="small fw-bold text-uppercase text-primary mb-2">{label}</label>}
+      {label && <label htmlFor={id} className="form-label">{label}</label>}
       <div className="input-group">
         <span className="input-group-text bg-white fw-bold text-primary">{value.cie10 || 'CIE-10'}</span>
         <input
           id={id}
           type="text"
+          aria-label={label ? undefined : 'Diagnóstico secundario'}
           className="form-control"
           placeholder="Buscar diagnóstico por nombre o código"
           value={query}
@@ -152,7 +154,7 @@ const Cie10Autocomplete: FC<Cie10AutocompleteProps> = ({ id, label, value, onCha
           {resultados.length > 0 ? resultados.map((item) => (
             <button
               type="button"
-              className="dropdown-item py-2 border-bottom text-wrap"
+              className="dropdown-item px-3 py-2 border-bottom text-wrap"
               key={`${id}-${item.codigo}-${item.nombre}`}
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => seleccionar(item)}
@@ -213,18 +215,18 @@ export const TabDiagnostico: FC<TabDiagnosticoProps> = ({
   return (
     <div className="row g-4 w-100 m-0">
       <div className="col-12 border-bottom pb-2">
-        <h6 className="text-primary m-0 fw-bold">A. Diagnósticos (CIE-10)</h6>
+        <h3 className="h6 titulo-seccion">Diagnósticos (CIE-10)</h3>
       </div>
 
       <div className="col-12">
-        <div className="card shadow-sm border-0 bg-light p-3">
+        <div >
           <div className="row g-2 align-items-end">
             <div className="col-md-9">
-              <Cie10Autocomplete id="diagnostico-principal" label="Diagnóstico Principal" value={diagnosticoPrincipal} onChange={actualizarDiagnosticoPrincipal} />
+              <Cie10Autocomplete id="diagnostico-principal" label="Diagnóstico principal" value={diagnosticoPrincipal} onChange={actualizarDiagnosticoPrincipal} />
             </div>
             <div className="col-md-3">
-              <label className="small fw-bold text-uppercase text-primary mb-2">Tipo</label>
-              <select className="form-select fw-bold" value={diagnosticoPrincipal.tipo} onChange={(e) => setDiagnosticoPrincipal({ ...diagnosticoPrincipal, tipo: e.target.value as TipoDiagnostico })}>
+              <label htmlFor="dx-1-tipo" className="form-label">Tipo</label>
+              <select id="dx-1-tipo" className="form-select" value={diagnosticoPrincipal.tipo} onChange={(e) => setDiagnosticoPrincipal({ ...diagnosticoPrincipal, tipo: e.target.value as TipoDiagnostico })}>
                 <option value="Presuntivo">Presuntivo</option>
                 <option value="Definitivo">Definitivo</option>
               </select>
@@ -233,19 +235,19 @@ export const TabDiagnostico: FC<TabDiagnosticoProps> = ({
 
           <div className="mt-3">
             <div className="d-flex justify-content-between align-items-center mb-2">
-              <label className="small fw-bold text-uppercase text-secondary">Diagnósticos Secundarios</label>
+              <div className="small fw-bold text-uppercase text-secondary">Diagnósticos secundarios</div>
               <button type="button" className="btn btn-sm btn-link text-decoration-none p-0" onClick={agregarDiagnosticoSecundario}>
-                <i className="bi bi-plus-circle"></i> Agregar Secundario
+                <CirclePlus size={16} aria-hidden="true" /> Agregar
               </button>
             </div>
             {secundarios.map((diag, idx) => (
               <div className="row g-2 mb-2 align-items-start" key={diag.id || idx}>
-                <div className="col-md-11">
+                <div className="col">
                   <Cie10Autocomplete id={`diagnostico-secundario-${idx}`} value={diag} onChange={(changes) => actualizarSecundario(idx, changes as Record<string, string>)} />
                 </div>
-                <div className="col-md-1 text-end">
-                  <button type="button" className="btn btn-sm btn-outline-danger" title="Quitar diagnóstico secundario" onClick={() => setSecundarios(secundarios.filter((_, i) => i !== idx))}>
-                    <i className="bi bi-trash"></i>
+                <div className="col-auto">
+                  <button type="button" className="btn btn-sm btn-outline-danger btn-icono" aria-label="Quitar diagnóstico secundario" title="Quitar diagnóstico secundario" onClick={() => setSecundarios(secundarios.filter((_, i) => i !== idx))}>
+                    <Trash2 size={16} aria-hidden="true" />
                   </button>
                 </div>
               </div>
@@ -254,15 +256,15 @@ export const TabDiagnostico: FC<TabDiagnosticoProps> = ({
         </div>
       </div>
 
-      <div className="col-md-6 border-end">
-        <h6 className="text-primary fw-bold border-bottom pb-2">B. Estudios y Laboratorios</h6>
-        <label className="small fw-bold mt-2">Estudios Solicitados (Texto libre)</label>
-        <textarea className="form-control mb-3" rows={2} value={estudios} onChange={(e) => setEstudios(e.target.value)} placeholder="Ej: Biometría hemática, Rx de tórax, etc." />
+      <div className="col-md-6">
+        <h3 className="h6 titulo-seccion">Estudios y laboratorios</h3>
+        <label htmlFor="dx-2-estudios-solicitados-tex" className="form-label">Estudios solicitados</label>
+        <textarea id="dx-2-estudios-solicitados-tex" className="form-control mb-3" rows={2} value={estudios} onChange={(e) => setEstudios(e.target.value)} placeholder="Ej: Biometría hemática, Rx de tórax, etc." />
 
         <div className="d-flex justify-content-between align-items-center mb-2">
-          <label className="small fw-bold">Tabla de Resultados Relevantes</label>
+          <div className="small fw-bold">Resultados relevantes</div>
           <button type="button" className="btn btn-sm btn-outline-primary" onClick={agregarFilaExamen}>
-            <i className="bi bi-plus-circle me-1"></i> Añadir Examen
+            <CirclePlus size={16} aria-hidden="true" /> Añadir examen
           </button>
         </div>
 
@@ -279,14 +281,14 @@ export const TabDiagnostico: FC<TabDiagnosticoProps> = ({
               {resultados.map((r, i) => (
                 <tr key={i}>
                   <td>
-                    <input type="text" className="form-control form-control-sm border-0" placeholder="Nombre del examen" value={r.examen} onChange={(e) => {
+                    <input type="text" className="form-control form-control-sm border-0" aria-label={`Examen ${i + 1}`} placeholder="Nombre del examen" value={r.examen} onChange={(e) => {
                       const nuevosResultados = [...resultados];
                       nuevosResultados[i].examen = e.target.value;
                       setResultados(nuevosResultados);
                     }} />
                   </td>
                   <td>
-                    <select className="form-select form-select-sm border-0" value={r.tipo} onChange={(e) => {
+                    <select aria-label={`Tipo del examen ${i + 1}`} className="form-select form-select-sm border-0" value={r.tipo} onChange={(e) => {
                       const nuevosResultados = [...resultados];
                       nuevosResultados[i].tipo = e.target.value;
                       setResultados(nuevosResultados);
@@ -298,7 +300,7 @@ export const TabDiagnostico: FC<TabDiagnosticoProps> = ({
                     </select>
                   </td>
                   <td>
-                    <input type="text" className="form-control form-control-sm border-0" placeholder="Valor/Hallazgo" value={r.resultado} onChange={(e) => {
+                    <input type="text" className="form-control form-control-sm border-0" aria-label={`Resultado del examen ${i + 1}`} placeholder="Valor o hallazgo" value={r.resultado} onChange={(e) => {
                       const nuevosResultados = [...resultados];
                       nuevosResultados[i].resultado = e.target.value;
                       setResultados(nuevosResultados);
@@ -312,27 +314,27 @@ export const TabDiagnostico: FC<TabDiagnosticoProps> = ({
       </div>
 
       <div className="col-md-6">
-        <h6 className="text-primary fw-bold border-bottom pb-2">C. Plan Terapéutico</h6>
+        <h3 className="h6 titulo-seccion">Plan terapéutico</h3>
 
-        <label className="small fw-bold mt-2">Manejo Farmacológico</label>
-        <textarea className="form-control form-control-sm mb-2" rows={2} value={planFarmacologico.esquema} onChange={(e) => setPlanFarmacologico({ ...planFarmacologico, esquema: e.target.value })} placeholder="Medicación detallada: fármaco, dosis, frecuencia, duración…" />
+        <label htmlFor="dx-3-manejo-farmacologico" className="form-label">Manejo farmacológico</label>
+        <textarea id="dx-3-manejo-farmacologico" className="form-control form-control-sm mb-2" rows={2} value={planFarmacologico.esquema} onChange={(e) => setPlanFarmacologico({ ...planFarmacologico, esquema: e.target.value })} placeholder="Medicación detallada: fármaco, dosis, frecuencia, duración…" />
 
         <div className="row g-2 mb-3">
-          <div className="col-6">
+          <div className="col-12 col-xl-6">
             <div className="input-group input-group-sm">
               <span className="input-group-text bg-white small">Vía Venosa</span>
-              <input type="text" className="form-control" placeholder="Indicaciones" value={planFarmacologico.viaVenosa} onChange={(e) => setPlanFarmacologico({ ...planFarmacologico, viaVenosa: e.target.value })} />
+              <input type="text" aria-label="Indicaciones por vía venosa" className="form-control" placeholder="Indicaciones" value={planFarmacologico.viaVenosa} onChange={(e) => setPlanFarmacologico({ ...planFarmacologico, viaVenosa: e.target.value })} />
             </div>
           </div>
-          <div className="col-6">
+          <div className="col-12 col-xl-6">
             <div className="input-group input-group-sm">
               <span className="input-group-text bg-white small">Vía Oral</span>
-              <input type="text" className="form-control" placeholder="Indicaciones" value={planFarmacologico.viaOral} onChange={(e) => setPlanFarmacologico({ ...planFarmacologico, viaOral: e.target.value })} />
+              <input type="text" aria-label="Indicaciones por vía oral" className="form-control" placeholder="Indicaciones" value={planFarmacologico.viaOral} onChange={(e) => setPlanFarmacologico({ ...planFarmacologico, viaOral: e.target.value })} />
             </div>
           </div>
         </div>
 
-        <label className="small fw-bold">Manejo No Farmacológico / Medidas Higiénico-Dietéticas</label>
+        <div className="small fw-bold">Medidas no farmacológicas</div>
         <div className="card p-2 bg-light border-0 mb-2">
           <div className="d-flex flex-wrap gap-3">
             {[
@@ -348,14 +350,14 @@ export const TabDiagnostico: FC<TabDiagnosticoProps> = ({
             ))}
           </div>
         </div>
-        <input type="text" className="form-control form-control-sm" placeholder="Otras medidas (fisioterapia, cuidados, etc.)" value={planNoFarmacologico.otros} onChange={(e) => setPlanNoFarmacologico({ ...planNoFarmacologico, otros: e.target.value })} />
+        <input type="text" className="form-control form-control-sm" aria-label="Otras medidas" placeholder="Otras medidas (fisioterapia, cuidados, etc.)" value={planNoFarmacologico.otros} onChange={(e) => setPlanNoFarmacologico({ ...planNoFarmacologico, otros: e.target.value })} />
       </div>
 
       <div className="col-12 border-top pt-3">
-        <h6 className="text-primary fw-bold border-bottom pb-2">D. Derivación / Referencia</h6>
+        <h3 className="h6 titulo-seccion">Derivación o referencia</h3>
         <div className="row g-3 align-items-end">
           <div className="col-md-5">
-            <label className="small fw-bold text-primary">Paciente referido a otro hospital por lesión</label>
+            <div className="small fw-bold text-primary">¿Se refiere a otro hospital?</div>
             <div className="btn-group w-100 mt-1" role="group" aria-label="Referencia hospitalaria">
               <input type="radio" className="btn-check" name="referenciaHospital" id="referenciaHospitalNo" checked={!referenciaHospital} onChange={() => setReferenciaHospital(false)} />
               <label className="btn btn-outline-primary" htmlFor="referenciaHospitalNo">No</label>
@@ -365,8 +367,8 @@ export const TabDiagnostico: FC<TabDiagnosticoProps> = ({
           </div>
           {referenciaHospital && (
             <div className="col-md-7">
-              <label className="small fw-bold">Motivo de referencia</label>
-              <input type="text" className="form-control" value={motivoReferencia} onChange={(e) => setMotivoReferencia(e.target.value)} placeholder="Describa el motivo de referencia" />
+              <label htmlFor="dx-4-motivo-de-referencia" className="form-label">Motivo de referencia</label>
+              <input id="dx-4-motivo-de-referencia" type="text" className="form-control" value={motivoReferencia} onChange={(e) => setMotivoReferencia(e.target.value)} placeholder="Describa el motivo de referencia" />
             </div>
           )}
         </div>
@@ -375,8 +377,8 @@ export const TabDiagnostico: FC<TabDiagnosticoProps> = ({
       <div className="col-12 mt-2">
         <div className="row g-3 align-items-end border-top pt-3">
           <div className="col-md-4">
-            <label className="small fw-bold text-primary text-uppercase">Pronóstico del Paciente</label>
-            <select className="form-select border-primary fw-bold text-primary" value={pronostico} onChange={(e) => setPronostico(e.target.value)}>
+            <label htmlFor="dx-5-pronostico-del-paciente" className="form-label">Pronóstico</label>
+            <select id="dx-5-pronostico-del-paciente" className="form-select" value={pronostico} onChange={(e) => setPronostico(e.target.value)}>
               <option value="Bueno">Bueno</option>
               <option value="Reservado">Reservado</option>
               <option value="Malo">Malo</option>
@@ -384,13 +386,13 @@ export const TabDiagnostico: FC<TabDiagnosticoProps> = ({
           </div>
 
           <div className="col-md-4">
-            <label className="small fw-bold text-danger text-uppercase">Fecha Próxima Cita</label>
-            <input type="date" className="form-control border-danger fw-bold text-danger" value={proximaCita} onChange={handleProximaCitaChange} />
+            <label htmlFor="dx-6-fecha-proxima-cita" className="form-label">Próxima cita</label>
+            <input id="dx-6-fecha-proxima-cita" type="date" className="form-control" value={proximaCita} onChange={handleProximaCitaChange} />
           </div>
 
           <div className="col-md-4 text-end">
-            <button type="button" className="btn btn-primary btn-lg w-100 fw-bold shadow-sm" onClick={handleGuardar}>
-              <i className="bi bi-cloud-check-fill me-2"></i> Finalizar y guardar consulta
+            <button type="button" className="btn btn-primary w-100" onClick={handleGuardar}>
+              Guardar consulta
             </button>
           </div>
         </div>

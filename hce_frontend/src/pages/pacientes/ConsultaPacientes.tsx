@@ -1,13 +1,19 @@
 import React, { useEffect, useState } from "react";
 
 import { useNavigate } from "react-router-dom";
-import { CloudCheck, CloudUpload, FileText, History, Pencil, Plus, Search, X } from "lucide-react";
+import { CloudCheck, CloudUpload, FileText, History, Pencil, Plus, Search, TriangleAlert, UserPlus, X } from "lucide-react";
 import { idRutaPaciente, obtenerPacientes } from "../../services/dbPacienteService";
+import { Dialogo } from "../../components/Dialogo";
+import { DEMO } from "../../config/demo";
+import { alergiasDe } from "../../utils/panel.utils";
+import { edadTexto } from "../../utils/fecha.utils";
+import { contieneTexto } from "../../utils/nombres.utils";
 import type { Paciente } from "../../models/Paciente";
 
 export default function ConsultaPacientes() {
   const navigate = useNavigate();
   const [pacientes, setPacientes] = useState<Paciente[]>([]);
+  const [cargando, setCargando] = useState(true);
   const [busqueda, setBusqueda] = useState("");
   const [pacienteConsultas, setPacienteConsultas] = useState<Paciente | null>(null);
 
@@ -18,25 +24,27 @@ export default function ConsultaPacientes() {
         setPacientes(Array.isArray(lista) ? lista : []);
       } catch (error) {
         console.error("Error cargando pacientes:", error);
+      } finally {
+        setCargando(false);
       }
     };
     cargarPacientes();
   }, []);
 
   const pacientesFiltrados = pacientes.filter((p: Paciente) =>
-    `${p.nombres} ${p.apellidos} ${p.cedula}`.toLowerCase().includes(busqueda.toLowerCase())
+    contieneTexto(`${p.nombres} ${p.apellidos} ${p.nombres} ${p.cedula}`, busqueda)
   );
 
   // Iniciales neutras en lugar de un ícono de color por sexo.
   const iniciales = (p: Paciente) =>
-    `${(p.apellidos || '').trim().charAt(0)}${(p.nombres || '').trim().charAt(0)}`.toUpperCase() || '·';
+    `${(p.nombres || '').trim().charAt(0)}${(p.apellidos || '').trim().charAt(0)}`.toUpperCase() || '?';
 
   return (
     <div>
       <header className="page-header">
         <div>
-          <h1>Gestión de pacientes</h1>
-          <p>Consulte, edite y cree nuevas historias clínicas.</p>
+          <h1>Pacientes</h1>
+          <p>Busque a un paciente para atenderlo o revisar su historia.</p>
         </div>
         <div className="buscador">
           <Search size={18} aria-hidden="true" />
@@ -49,7 +57,7 @@ export default function ConsultaPacientes() {
             onChange={(e: React.ChangeEvent<HTMLInputElement>) => setBusqueda(e.target.value)}
           />
           {busqueda && (
-            <button type="button" className="btn btn-link btn-sm position-absolute top-50 end-0 translate-middle-y me-2" aria-label="Limpiar búsqueda" onClick={() => setBusqueda("")}>
+            <button type="button" className="btn btn-link btn-sm btn-icono position-absolute top-50 end-0 translate-middle-y me-1" aria-label="Limpiar búsqueda" onClick={() => setBusqueda("")}>
               <X size={16} aria-hidden="true" />
             </button>
           )}
@@ -63,7 +71,7 @@ export default function ConsultaPacientes() {
               <tr>
                 <th scope="col">Paciente</th>
                 <th scope="col">Cédula</th>
-                <th scope="col">Fecha de nacimiento</th>
+                <th scope="col">Edad</th>
                 <th scope="col">Estado</th>
                 <th scope="col" className="text-end">Acciones</th>
               </tr>
@@ -76,18 +84,19 @@ export default function ConsultaPacientes() {
                       <div className="d-flex align-items-center gap-3">
                         <span className="iniciales" aria-hidden="true">{iniciales(p)}</span>
                         <div>
-                          <div className="registro-nombre">{p.apellidos} {p.nombres}</div>
-                          <div className="registro-meta">{p.sexo || 'No especificado'}</div>
+                          <div className="registro-nombre">{p.nombres} {p.apellidos}</div>
+                          <div className="registro-meta">{p.sexo || 'Sexo sin especificar'}</div>
+                          {alergiasDe(p) && <div className="registro-alergia"><TriangleAlert size={14} aria-hidden="true" /> {alergiasDe(p)?.descripcion || 'Tiene alergias'}</div>}
                         </div>
                       </div>
                     </td>
                     <td data-label="Cédula"><span className="dato">{p.cedula || 'Sin cédula'}</span></td>
-                    <td data-label="Nacimiento"><span className="dato">{p.fechaNacimiento}</span></td>
+                    <td data-label="Edad"><span className="dato">{edadTexto(p.fechaNacimiento) || 'Sin fecha'}</span></td>
                     <td>
                       {p.idPaciente ? (
-                        <span className="estado estado--ok"><CloudCheck size={16} aria-hidden="true" /> Sincronizado</span>
+                        <span className="estado estado--ok"><CloudCheck size={16} aria-hidden="true" /> {DEMO ? 'Guardado' : 'Sincronizado'}</span>
                       ) : (
-                        <span className="estado estado--pendiente"><CloudUpload size={16} aria-hidden="true" /> Pendiente</span>
+                        <span className="estado estado--pendiente"><CloudUpload size={16} aria-hidden="true" /> Por subir</span>
                       )}
                     </td>
                     <td>
@@ -95,14 +104,14 @@ export default function ConsultaPacientes() {
                         <button
                           type="button"
                           className="btn btn-light btn-sm"
-                          title="Nueva consulta"
+                          aria-label={`Nueva consulta de ${p.nombres}`}
                           onClick={() => navigate(`/historial/${idRutaPaciente(p)}`)}
                         >
                           <Plus size={16} aria-hidden="true" /> Nueva consulta
                         </button>
                         <button
                           type="button"
-                          className="btn btn-light btn-sm"
+                          className="btn btn-light btn-sm btn-icono"
                           title="Historial de consultas"
                           aria-label={`Historial de consultas de ${p.nombres}`}
                           onClick={() => setPacienteConsultas(p)}
@@ -111,7 +120,7 @@ export default function ConsultaPacientes() {
                         </button>
                         <button
                           type="button"
-                          className="btn btn-light btn-sm"
+                          className="btn btn-light btn-sm btn-icono"
                           title="Ver reporte completo"
                           aria-label={`Ver reporte completo de ${p.nombres}`}
                           onClick={() => navigate(`/reporte-hce/${idRutaPaciente(p)}`)}
@@ -120,7 +129,7 @@ export default function ConsultaPacientes() {
                         </button>
                         <button
                           type="button"
-                          className="btn btn-light btn-sm"
+                          className="btn btn-light btn-sm btn-icono"
                           title="Editar datos del paciente"
                           aria-label={`Editar datos de ${p.nombres}`}
                           onClick={() => navigate(`/pacientes/actualizar/${p.uuidOffline}`)}
@@ -134,13 +143,15 @@ export default function ConsultaPacientes() {
               ) : (
                 <tr>
                   <td colSpan={5}>
-                    <div className="registro-vacio">
-                      <h2 className="h5">No se encontraron pacientes</h2>
-                      <p>Intente con otro número de cédula o nombre.</p>
-                      <button type="button" className="btn btn-primary" onClick={() => navigate('/pacientes/registro')}>
-                        Registrar nuevo
-                      </button>
-                    </div>
+                    {cargando ? <p className="registro-vacio" role="status">Cargando pacientes…</p> : (
+                      <div className="registro-vacio">
+                        <h2 className="h5">{busqueda ? `Nadie coincide con «${busqueda}»` : 'Todavía no hay pacientes'}</h2>
+                        <p>{busqueda ? 'Pruebe con otro nombre o número de cédula.' : 'Registre al primero para empezar su historia clínica.'}</p>
+                        {busqueda
+                          ? <button type="button" className="btn btn-light" onClick={() => setBusqueda("")}>Ver todos</button>
+                          : <button type="button" className="btn btn-primary" onClick={() => navigate('/pacientes/registro')}><UserPlus size={18} aria-hidden="true" /> Registrar paciente</button>}
+                      </div>
+                    )}
                   </td>
                 </tr>
               )}
@@ -151,13 +162,7 @@ export default function ConsultaPacientes() {
 
       {/* Consultas del paciente */}
       {pacienteConsultas && (
-        <div className="modal show d-block modal-hce" role="dialog" aria-modal="true" aria-labelledby="titulo-consultas">
-          <div className="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-            <div className="modal-content">
-              <div className="modal-header">
-                <h2 className="modal-title h5" id="titulo-consultas">Historial: {pacienteConsultas.nombres}</h2>
-                <button type="button" className="btn-close" aria-label="Cerrar" onClick={() => setPacienteConsultas(null)}></button>
-              </div>
+        <Dialogo titulo={`Consultas de ${pacienteConsultas.nombres}`} ancho="amplio" onCerrar={() => setPacienteConsultas(null)}>
               <div className="modal-body p-0">
                 {(pacienteConsultas.historiaClinica?.length ?? 0) > 0 ? (
                   <ul className="list-group list-group-flush">
@@ -188,9 +193,7 @@ export default function ConsultaPacientes() {
                   </div>
                 )}
               </div>
-            </div>
-          </div>
-        </div>
+        </Dialogo>
       )}
     </div>
   );

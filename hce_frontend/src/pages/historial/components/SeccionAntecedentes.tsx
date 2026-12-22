@@ -17,13 +17,13 @@ interface Props {
 }
 
 export const SeccionAntecedentes = ({ bloquear, setBloquear, perinatales, personales, inmunizaciones, desarrollo }: Props) => (
-    <div className="card mb-4 border-0 shadow-sm">
-        <div className="card-header bg-white py-3 d-flex justify-content-between align-items-center">
-            <h2 className="h5 m-0">Historial de antecedentes</h2>
+    <div className="card mb-4">
+        <div className="card-header d-flex flex-wrap gap-2 justify-content-between align-items-center">
+            <h2 className="h5 m-0">Antecedentes</h2>
             <button type="button" className="btn btn-sm btn-light" aria-pressed={!bloquear} onClick={() => setBloquear(!bloquear)}>
                 {bloquear
-                    ? <><LockOpen size={16} aria-hidden="true" /> Habilitar edición</>
-                    : <><Lock size={16} aria-hidden="true" /> Bloquear edición</>}
+                    ? <><LockOpen size={16} aria-hidden="true" /> Editar</>
+                    : <><Lock size={16} aria-hidden="true" /> Bloquear</>}
             </button>
         </div>
         <div className="card-body p-0">

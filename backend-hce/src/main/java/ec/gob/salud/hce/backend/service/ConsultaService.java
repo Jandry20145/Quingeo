@@ -42,10 +42,10 @@ public class ConsultaService {
 
         Paciente paciente = resolverPaciente(dto);
 
-        // D-3: Validar perímetro cefálico (solo para 2-3 años = 24-36 meses)
+        // El perímetro cefálico se registra desde el nacimiento hasta los 3 años (36 meses).
         if (dto.getPerimetroCefalico() != null) {
             int edadMeses = calcularEdadMeses(paciente.getFechaNacimiento());
-            if (edadMeses < 24 || edadMeses > 36) {
+            if (edadMeses > 36) {
                 dto.setPerimetroCefalico(null); // Ignorar el valor
             }
         }
