@@ -20,6 +20,9 @@ import java.util.List;
 @Service
 public class SyncService {
 
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(SyncService.class);
+
+
     private record CantonCatalogEntry(Long id, Long provinciaId, String nombre, long parroquias) {
     }
 
@@ -66,45 +69,67 @@ public class SyncService {
     private ConsultaService consultaService;
 
     @Autowired
-    private com.fasterxml.jackson.databind.ObjectMapper objectMapper;
+    private tools.jackson.databind.ObjectMapper objectMapper;
+
+    @Autowired
+    private jakarta.validation.Validator validator;
+
+    /** Aplica las mismas validaciones que @Valid en los controladores. */
+    private <T> void validar(T dto) {
+        java.util.Set<jakarta.validation.ConstraintViolation<T>> errores = validator.validate(dto);
+        if (!errores.isEmpty()) {
+            throw new IllegalArgumentException(errores.stream()
+                    .map(jakarta.validation.ConstraintViolation::getMessage)
+                    .sorted()
+                    .collect(Collectors.joining("; ")));
+        }
+    }
 
     @Transactional(readOnly = true)
     public SyncDownResponseDTO obtenerDatosParaDescargaInicial() {
-        System.out.println("DEBUG: Iniciando obtenerDatosParaDescargaInicial");
+        return obtenerDatosParaDescarga(null);
+    }
+
+    /**
+     * Datos para el navegador. Con "desde" nulo devuelve todo (primera descarga); con una
+     * fecha devuelve solo los pacientes y consultas modificados desde entonces, sin catálogos.
+     */
+    @Transactional(readOnly = true)
+    public SyncDownResponseDTO obtenerDatosParaDescarga(java.time.LocalDateTime desde) {
+        // Se toma antes de consultar: lo que cambie durante la lectura entra en la siguiente descarga.
+        java.time.LocalDateTime horaServidor = java.time.LocalDateTime.now();
+        boolean incremental = desde != null;
+        log.debug("DEBUG: Iniciando obtenerDatosParaDescargaInicial");
         try {
             SyncDownResponseDTO response = new SyncDownResponseDTO();
+            response.setServerTime(horaServidor.toString());
+            response.setIncremental(incremental);
 
-            // Cargar Pacientes con sus tutores y deduplicar por cédula
-            System.out.println("DEBUG: Cargando Pacientes...");
-            java.util.List<ec.gob.salud.hce.backend.dto.PacienteResponseDTO> todosPacientes = pacienteRepository.findAllWithTutores().stream()
+            // Cargar pacientes con sus tutores. La base garantiza una fila por paciente,
+            // así que se envían todos, incluidos los que no tienen cédula.
+            response.setPacientes((incremental
+                    ? pacienteRepository.findModificadosDesde(desde)
+                    : pacienteRepository.findAllWithTutores()).stream()
                     .map(pacienteMapper::toDTO)
-                    .collect(java.util.stream.Collectors.toList());
-            
-            // Quedarnos con el registro más reciente o simplemente el primero por cada cédula
-            java.util.Map<String, ec.gob.salud.hce.backend.dto.PacienteResponseDTO> pacientesUnicos = new java.util.LinkedHashMap<>();
-            for (ec.gob.salud.hce.backend.dto.PacienteResponseDTO p : todosPacientes) {
-                if (p.getCedula() != null && !pacientesUnicos.containsKey(p.getCedula())) {
-                    pacientesUnicos.put(p.getCedula(), p);
-                }
-            }
-            
-            response.setPacientes(new java.util.ArrayList<>(pacientesUnicos.values()));
-            System.out.println("DEBUG: Pacientes cargados y deduplicados: "
+                    .collect(java.util.stream.Collectors.toList()));
+            log.debug("DEBUG: Pacientes cargados: "
                     + (response.getPacientes() != null ? response.getPacientes().size() : 0));
 
             // Cargar Antecedentes
-            System.out.println("DEBUG: Cargando Antecedentes...");
+            log.debug("DEBUG: Cargando Antecedentes...");
             response.setAntecedentesFamiliares(antecedenteFamiliarRepository.findAll().stream()
                     .map(anteMapper::toDTO)
                     .collect(Collectors.toList()));
-            System.out.println("DEBUG: Antecedentes cargados: "
+            log.debug("DEBUG: Antecedentes cargados: "
                     + (response.getAntecedentesFamiliares() != null ? response.getAntecedentesFamiliares().size() : 0));
 
             // Cargar Consultas completas (con planes y estudios)
-            System.out.println("DEBUG: Cargando Consultas...");
+            log.debug("DEBUG: Cargando Consultas...");
             try {
-                List<ec.gob.salud.hce.backend.entity.Consulta> consultas = consultaRepository.findAllWithDetails();
-                System.out.println("DEBUG: Consultas encontradas en DB: " + (consultas != null ? consultas.size() : 0));
+                List<ec.gob.salud.hce.backend.entity.Consulta> consultas = incremental
+                        ? consultaRepository.findModificadasDesde(desde)
+                        : consultaRepository.findAllWithDetails();
+                log.debug("DEBUG: Consultas encontradas en DB: " + (consultas != null ? consultas.size() : 0));
 
                 if (consultas != null) {
                     List<ec.gob.salud.hce.backend.dto.ConsultaDTO> consultasDTO = consultas.stream()
@@ -117,27 +142,29 @@ public class SyncService {
                                     }
                                     return dto;
                                 } catch (Exception e) {
-                                    System.err.println(
+                                    log.error(
                                             "ERROR mapeando consulta ID " + c.getIdConsulta() + ": " + e.getMessage());
-                                    e.printStackTrace();
                                     return null;
                                 }
                             })
                             .filter(java.util.Objects::nonNull)
                             .collect(Collectors.toList());
                     response.setConsultas(consultasDTO);
-                    System.out.println("DEBUG: Consultas mapeadas: " + consultasDTO.size());
+                    log.debug("DEBUG: Consultas mapeadas: " + consultasDTO.size());
                 }
             } catch (Exception e) {
-                System.err
-                        .println("ERROR CRÍTICO recuperando consultas (Continuando con Pacientes): " + e.getMessage());
-                e.printStackTrace();
+                log.error("ERROR CRÍTICO recuperando consultas (Continuando con Pacientes): " + e.getMessage());
                 // Continuar sin consultas
                 response.setConsultas(new java.util.ArrayList<>());
             }
 
+            // Los catálogos casi no cambian: solo viajan en la descarga completa.
+            if (incremental) {
+                return response;
+            }
+
             // CARGAR CATÁLOGOS
-            System.out.println("DEBUG: Cargando Catálogos...");
+            log.debug("DEBUG: Cargando Catálogos...");
             List<ec.gob.salud.hce.backend.dto.CatalogoDTO> catalogos = new java.util.ArrayList<>();
             List<ec.gob.salud.hce.backend.entity.Canton> cantones = cantonRepository.findAll();
             List<ec.gob.salud.hce.backend.entity.Parroquia> parroquias = parroquiaRepository.findAll();
@@ -225,12 +252,11 @@ public class SyncService {
             for(String n : niveles) catalogos.add(new ec.gob.salud.hce.backend.dto.CatalogoDTO("nivelEducativo", n, n, null));
             
             response.setCatalogos(catalogos);
-            System.out.println("DEBUG: Catálogos cargados: " + catalogos.size());
+            log.debug("DEBUG: Catálogos cargados: " + catalogos.size());
 
             return response;
         } catch (Exception e) {
-            System.err.println("CRITICAL ERROR in obtenerDatosParaDescargaInicial: " + e.getMessage());
-            e.printStackTrace();
+            log.error("CRITICAL ERROR in obtenerDatosParaDescargaInicial: " + e.getMessage());
             throw e;
         }
     }
@@ -240,71 +266,62 @@ public class SyncService {
             ec.gob.salud.hce.backend.dto.SyncUpRequestDTO request) {
         List<ec.gob.salud.hce.backend.dto.IdMappingDTO> mappings = new java.util.ArrayList<>();
         try {
-            if ("paciente".equalsIgnoreCase(request.getEntity())) {
-                if ("CREATE".equalsIgnoreCase(request.getType())) {
-                    // Convertir el Map 'data' a PacienteRequestDTO
-                    ec.gob.salud.hce.backend.dto.PacienteRequestDTO dto = objectMapper.convertValue(request.getData(),
-                            ec.gob.salud.hce.backend.dto.PacienteRequestDTO.class);
+            boolean crear = "CREATE".equalsIgnoreCase(request.getType());
+            boolean actualizar = "UPDATE".equalsIgnoreCase(request.getType());
 
-                    // VERIFICAR SI YA EXISTE UN PACIENTE CON ESA CÉDULA
-                    java.util.List<ec.gob.salud.hce.backend.entity.Paciente> existentes = pacienteRepository
-                            .findByCedula(dto.getCedula());
+            if ("paciente".equalsIgnoreCase(request.getEntity()) && (crear || actualizar)) {
+                ec.gob.salud.hce.backend.dto.PacienteRequestDTO dto = objectMapper.convertValue(request.getData(),
+                        ec.gob.salud.hce.backend.dto.PacienteRequestDTO.class);
+                validar(dto);
 
-                    if (existentes.isEmpty()) {
-                        // Solo crear si no existe
-                        ec.gob.salud.hce.backend.entity.Paciente nuevoPaciente = pacienteService.crearPaciente(dto);
-
-                        // Agregar mapeo a la lista de respuesta
-                        if (nuevoPaciente != null && nuevoPaciente.getUuidOffline() != null) {
-                            mappings.add(new ec.gob.salud.hce.backend.dto.IdMappingDTO(
-                                    nuevoPaciente.getUuidOffline(),
-                                    nuevoPaciente.getIdPaciente(),
-                                    "paciente"));
-                            System.out.println("DEBUG: Mapeo creado UUID: " + nuevoPaciente.getUuidOffline()
-                                    + " -> ID: " + nuevoPaciente.getIdPaciente());
-                        }
-
-                    } else {
-                        // Paciente ya existe, devolver el mapeo del existente para que el frontend se
-                        // actualice
-                        ec.gob.salud.hce.backend.entity.Paciente existente = existentes.get(0);
-                        if (dto.getUuidOffline() != null) {
-                            mappings.add(new ec.gob.salud.hce.backend.dto.IdMappingDTO(
-                                    dto.getUuidOffline(),
-                                    existente.getIdPaciente(),
-                                    "paciente"));
-                        }
-                        System.out.println(
-                                "Paciente con cédula " + dto.getCedula() + " ya existe. Devolviendo ID existente: "
-                                        + existente.getIdPaciente());
-                    }
+                // Identificar al paciente: primero por su UUID offline (reenvío del mismo
+                // registro) y, si no, por cédula cuando la tiene. Un paciente sin cédula
+                // nunca se confunde con otro.
+                String cedula = PacienteService.normalizarCedula(dto.getCedula());
+                dto.setCedula(cedula);
+                ec.gob.salud.hce.backend.entity.Paciente existente = null;
+                if (dto.getUuidOffline() != null && !dto.getUuidOffline().isBlank()) {
+                    existente = pacienteRepository.findByUuidOffline(dto.getUuidOffline()).orElse(null);
                 }
-            } else if ("consulta".equalsIgnoreCase(request.getEntity())) {
-                if ("CREATE".equalsIgnoreCase(request.getType())) {
-                    System.out.println("DEBUG: Procesando sincronización de CONSULTA...");
-                    // Convertir el Map 'data' a ConsultaDTO
-                    ec.gob.salud.hce.backend.dto.ConsultaDTO dto = objectMapper.convertValue(request.getData(),
-                            ec.gob.salud.hce.backend.dto.ConsultaDTO.class);
-
-                    // Guardar usando el servicio existente
-                    ec.gob.salud.hce.backend.dto.ConsultaDTO guardado = consultaService.guardarConsultaCompleta(dto);
-
-                    if (guardado != null) {
-                        System.out.println("DEBUG: Consulta sincronizada exitosamente. ID: " + guardado.getIdConsulta());
-                        // Si el frontend envía un UUID temporal, podríamos mapearlo aquí
-                        // mappings.add(new IdMappingDTO(...));
-                    }
+                if (existente == null && cedula != null) {
+                    existente = pacienteRepository.findByCedula(cedula).stream().findFirst().orElse(null);
                 }
+
+                ec.gob.salud.hce.backend.entity.Paciente resultado;
+                if (existente == null) {
+                    // Nuevo (o una edición de un paciente que el servidor aún no conocía).
+                    resultado = pacienteService.crearPaciente(dto);
+                } else if (actualizar) {
+                    resultado = pacienteService.actualizarPaciente(existente, dto);
+                } else {
+                    // CREATE reenviado: ya existe, no se toca.
+                    resultado = existente;
+                }
+
+                String uuidCliente = dto.getUuidOffline() != null ? dto.getUuidOffline() : resultado.getUuidOffline();
+                mappings.add(new ec.gob.salud.hce.backend.dto.IdMappingDTO(
+                        uuidCliente, resultado.getIdPaciente(), "paciente"));
+
+            } else if ("consulta".equalsIgnoreCase(request.getEntity()) && (crear || actualizar)) {
+                ec.gob.salud.hce.backend.dto.ConsultaDTO dto = objectMapper.convertValue(request.getData(),
+                        ec.gob.salud.hce.backend.dto.ConsultaDTO.class);
+                validar(dto);
+
+                // Crear y actualizar comparten camino: el servicio decide por el UUID de la consulta.
+                ec.gob.salud.hce.backend.dto.ConsultaDTO guardado = consultaService.guardarConsultaCompleta(dto);
+                mappings.add(new ec.gob.salud.hce.backend.dto.IdMappingDTO(
+                        guardado.getUuidOffline(), guardado.getIdConsulta().intValue(), "consulta"));
+            } else {
+                throw new IllegalArgumentException("Operación de sincronización no soportada: "
+                        + request.getType() + " " + request.getEntity());
             }
             return mappings;
+        } catch (IllegalArgumentException e) {
+            // Datos inválidos: el cliente recibe 400 y no debe reintentar.
+            throw e;
         } catch (Exception e) {
-            System.err.println("❌ ERROR en procesarSubida:");
-            System.err.println("Entity: " + request.getEntity());
-            System.err.println("Type: " + request.getType());
-            System.err.println("Data: " + request.getData());
-            System.err.println("Exception: " + e.getClass().getName());
-            System.err.println("Message: " + e.getMessage());
-            e.printStackTrace();
+            // No se registran los datos enviados: contienen información clínica.
+            log.error("Error al procesar la subida de {} {}", request.getType(), request.getEntity(), e);
             throw new RuntimeException("Error al procesar sincronización: " + e.getMessage(), e);
         }
     }

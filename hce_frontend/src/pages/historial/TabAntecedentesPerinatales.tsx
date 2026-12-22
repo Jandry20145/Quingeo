@@ -35,6 +35,9 @@ interface Props {
   setDescripcionComplicaciones: (val: string) => void;
 }
 
+// Texto visible de cada complicación (las claves son las que se guardan).
+const ETIQUETAS_COMPLICACIONES: Record<string, string> = { sdr: 'SDR', ictericia: 'Ictericia', sepsis: 'Sepsis', ninguna: 'Ninguna' };
+
 export const TabAntecedentesPerinatales: React.FC<Props> = ({
   isAntBlocked,
   productoGestacion,
@@ -58,7 +61,7 @@ export const TabAntecedentesPerinatales: React.FC<Props> = ({
   const [noRecuerdaTalla, setNoRecuerdaTalla] = React.useState(false);
   const [noRecuerdaApgar, setNoRecuerdaApgar] = React.useState(false);
 
-  // 🔥 TOTAL APGAR
+  // Total Apgar
   const totalApgar =
     Number(apgar.apariencia || 0) +
     Number(apgar.pulso || 0) +
@@ -68,11 +71,11 @@ export const TabAntecedentesPerinatales: React.FC<Props> = ({
 
   
 
-  // 🔥 CLASIFICACIÓN CLÍNICA
+  // Clasificación clínica
   const clasificacionApgar =
-    totalApgar >= 7 ? "NORMAL" :
-    totalApgar >= 4 ? "INTERMEDIO" :
-    "BAJO (REANIMACIÓN INMEDIATA)";
+    totalApgar >= 7 ? "Normal" :
+    totalApgar >= 4 ? "Intermedio" :
+    "Bajo (reanimación inmediata)";
 
   const colorApgar =
     totalApgar >= 7 ?  "bg-success" :
@@ -98,52 +101,52 @@ export const TabAntecedentesPerinatales: React.FC<Props> = ({
   return (
     <div className="row g-3 w-100 m-0">
       <div className="col-12 border-bottom pb-2 mb-2">
-        <h6 className="text-primary m-0 fw-bold">Antecedentes Perinatales</h6>
+        <h3 className="h6 titulo-seccion">Antecedentes perinatales</h3>
       </div>
 
-      <div className="col-md-3">
-        <label className="small fw-bold">Producto Gestación</label>
-        <select className="form-select" disabled={isAntBlocked} value={productoGestacion} onChange={e => setProductoGestacion(e.target.value)}>
+      <div className="col-md-4">
+        <label htmlFor="perinatal-1-producto-gestacion" className="form-label">Producto de la gestación</label>
+        <select id="perinatal-1-producto-gestacion" className="form-select" disabled={isAntBlocked} value={productoGestacion} onChange={e => setProductoGestacion(e.target.value)}>
           <option value="">Seleccionar</option>
           <option>Única</option><option>Gemelar</option><option>Múltiple</option>
         </select>
       </div>
 
-      <div className="col-md-2">
-        <label className="small fw-bold">Edad Gest.</label>
-        <input type="number" className="form-control" disabled={isAntBlocked} value={edadGestacional}
+      <div className="col-md-4">
+        <label htmlFor="perinatal-2-semanas-de-gestacion" className="form-label">Semanas de gestación</label>
+        <input id="perinatal-2-semanas-de-gestacion" type="number" className="form-control" disabled={isAntBlocked} value={edadGestacional}
           onChange={e => setEdadGestacional(e.target.value === "" ? "" : Number(e.target.value))} />
       </div>
 
-      <div className="col-md-3">
-        <label className="small fw-bold">Vía Parto</label>
-        <select className="form-select" disabled={isAntBlocked} value={viaParto} onChange={e => setViaParto(e.target.value)}>
+      <div className="col-md-4">
+        <label htmlFor="perinatal-3-via-parto" className="form-label">Vía del parto</label>
+        <select id="perinatal-3-via-parto" className="form-select" disabled={isAntBlocked} value={viaParto} onChange={e => setViaParto(e.target.value)}>
           <option value="">Seleccionar</option>
           <option>Vaginal</option><option>Cesárea</option>
         </select>
       </div>
 
-      <div className="col-md-2">
+      <div className="col-md-4">
         <div className="d-flex justify-content-between align-items-center">
-          <label className="small fw-bold">Peso (g)</label>
+          <label htmlFor="peso-nacer" className="form-label">Peso (g)</label>
           <div className="form-check form-check-inline mb-0 me-0">
-            <input className="form-check-input" type="checkbox" disabled={isAntBlocked} checked={noRecuerdaPeso} onChange={e => { setNoRecuerdaPeso(e.target.checked); if(e.target.checked) setPesoNacimiento(""); }} style={{transform: "scale(0.8)"}} />
-            <label className="form-check-label text-muted" style={{fontSize: "0.7rem"}}>N/R</label>
+            <input id="perinatal-4-no-recuerda" className="form-check-input" type="checkbox" disabled={isAntBlocked} checked={noRecuerdaPeso} onChange={e => { setNoRecuerdaPeso(e.target.checked); if(e.target.checked) setPesoNacimiento(""); }} />
+            <label htmlFor="perinatal-4-no-recuerda" className="form-check-label small text-muted">No recuerda</label>
           </div>
         </div>
-        <input type="number" className="form-control" disabled={isAntBlocked || noRecuerdaPeso} value={pesoNacimiento}
+        <input id="peso-nacer" type="number" className="form-control" disabled={isAntBlocked || noRecuerdaPeso} value={pesoNacimiento}
           onChange={e => setPesoNacimiento(e.target.value === "" ? "" : Number(e.target.value))} />
       </div>
 
-      <div className="col-md-2">
+      <div className="col-md-4">
         <div className="d-flex justify-content-between align-items-center">
-          <label className="small fw-bold">Talla (cm)</label>
+          <label htmlFor="talla-nacer" className="form-label">Talla (cm)</label>
           <div className="form-check form-check-inline mb-0 me-0">
-            <input className="form-check-input" type="checkbox" disabled={isAntBlocked} checked={noRecuerdaTalla} onChange={e => { setNoRecuerdaTalla(e.target.checked); if(e.target.checked) setTallaNacimiento(""); }} style={{transform: "scale(0.8)"}} />
-            <label className="form-check-label text-muted" style={{fontSize: "0.7rem"}}>N/R</label>
+            <input id="perinatal-5-no-recuerda" className="form-check-input" type="checkbox" disabled={isAntBlocked} checked={noRecuerdaTalla} onChange={e => { setNoRecuerdaTalla(e.target.checked); if(e.target.checked) setTallaNacimiento(""); }} />
+            <label htmlFor="perinatal-5-no-recuerda" className="form-check-label small text-muted">No recuerda</label>
           </div>
         </div>
-        <input type="number" className="form-control" disabled={isAntBlocked || noRecuerdaTalla} value={tallaNacimiento}
+        <input id="talla-nacer" type="number" className="form-control" disabled={isAntBlocked || noRecuerdaTalla} value={tallaNacimiento}
           onChange={e => setTallaNacimiento(e.target.value === "" ? "" : Number(e.target.value))} />
       </div>
 
@@ -184,9 +187,9 @@ export const TabAntecedentesPerinatales: React.FC<Props> = ({
                 { key: 'tonoMuscular', label: 'Tono' },
                 { key: 'respiracion', label: 'Respiración' }
               ].map(({ key, label }) => (
-                <div className="col" key={key}>
-                  <label className="small d-block text-muted mb-1">{label}</label>
-                  <select
+                <div className="col-4 col-md" key={key}>
+                  <label htmlFor={`perinatal-6-${label}`.replace(/\s/g, '-')} className="form-label">{label}</label>
+                  <select id={`perinatal-6-${label}`.replace(/\s/g, '-')}
                     className="form-select form-select-sm"
                     disabled={isAntBlocked || noRecuerdaApgar}
                     value={apgar[key as keyof ApgarType]}
@@ -205,19 +208,19 @@ export const TabAntecedentesPerinatales: React.FC<Props> = ({
 
       {/* COMPLICACIONES */}
       <div className="col-12 mt-3">
-        <label className="small fw-bold mb-2">Complicaciones</label>
+        <p className="small fw-bold mb-2">Complicaciones</p>
         <div className="d-flex gap-3 mb-2 flex-wrap">
           {Object.entries(checksComplicaciones).map(([key, val]) => (
             <div className="form-check" key={key}>
-              <input className="form-check-input" type="checkbox" checked={val}
+              <input id={`perinatal-7-${key}`.replace(/\s/g, '-')} className="form-check-input" type="checkbox" checked={val}
                 onChange={e => handleComplicacionChange(key as keyof ComplicacionesType, e.target.checked)}
                 disabled={isAntBlocked} />
-              <label className="form-check-label small">{key.toUpperCase()}</label>
+              <label htmlFor={`perinatal-7-${key}`.replace(/\s/g, '-')} className="form-check-label small">{ETIQUETAS_COMPLICACIONES[key] ?? key}</label>
             </div>
           ))}
         </div>
-        <textarea className="form-control" disabled={isAntBlocked || checksComplicaciones.ninguna} rows={2}
-          placeholder="Descripción opcional..." value={descripcionComplicaciones}
+        <textarea className="form-control" disabled={isAntBlocked || checksComplicaciones.ninguna} rows={2} aria-label="Descripción de las complicaciones"
+          placeholder="Descripción opcional…" value={descripcionComplicaciones}
           onChange={e => setDescripcionComplicaciones(e.target.value)} />
       </div>
     </div>

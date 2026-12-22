@@ -18,6 +18,10 @@ public interface PacienteRepository extends JpaRepository<Paciente, Integer> {
     @Query("SELECT p FROM Paciente p")
     List<Paciente> findAllWithTutores();
 
+    @EntityGraph(attributePaths = { "pacientesTutores", "pacientesTutores.tutor" })
+    @Query("SELECT p FROM Paciente p WHERE p.lastModified >= :desde")
+    List<Paciente> findModificadosDesde(@Param("desde") java.time.LocalDateTime desde);
+
     // Método auxiliar para buscar por UUID (utilizado en sincronización)
     Optional<Paciente> findByUuidOffline(String uuidOffline);
 

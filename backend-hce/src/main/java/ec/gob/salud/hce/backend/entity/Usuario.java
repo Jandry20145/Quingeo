@@ -19,6 +19,7 @@ public class Usuario {
 
     // Nota: Necesitarás agregar una columna 'password' a tu tabla 'personal' 
     // en SQL si vas a manejar login, ya que no estaba en tu lista inicial.
+    @com.fasterxml.jackson.annotation.JsonProperty(access = com.fasterxml.jackson.annotation.JsonProperty.Access.WRITE_ONLY)
     @Column(nullable = false)
     private String password;
 

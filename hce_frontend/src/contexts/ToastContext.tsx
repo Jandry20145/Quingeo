@@ -57,6 +57,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     );
 }
 
+// El hook vive junto a su proveedor a propósito; solo afecta a la recarga en caliente.
+// eslint-disable-next-line react-refresh/only-export-components
 export function useToast() {
     const context = useContext(ToastContext);
     if (!context) {

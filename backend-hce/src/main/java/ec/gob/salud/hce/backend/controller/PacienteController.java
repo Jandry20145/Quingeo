@@ -30,61 +30,23 @@ public class PacienteController {
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
 
-    // --- 2. OBTENER CON FUSIÓN (SOLUCIÓN A LOS 24 DUPLICADOS) ---
+    // --- 2. OBTENER POR CÉDULA O POR ID ---
+    // La cédula es única en la base, así que no hay registros que fusionar.
     @GetMapping("/{valor}")
     public ResponseEntity<PacienteResponseDTO> obtenerPaciente(@PathVariable String valor) {
-        
-        // A. Buscamos TODOS los registros por cédula (recibimos los 24)
-        List<Paciente> pacientesEncontrados = pacienteRepository.findByCedula(valor);
-        
-        // Si no encontró nada por cédula, intentamos buscar por ID numérico
-        if (pacientesEncontrados.isEmpty()) {
-            try {
-                Integer id = Integer.parseInt(valor);
-                return pacienteRepository.findById(id)
-                        .map(this::mapToDTO)
-                        .map(ResponseEntity::ok)
-                        .orElse(ResponseEntity.notFound().build());
-            } catch (NumberFormatException e) {
-                return ResponseEntity.notFound().build();
-            }
+        List<Paciente> porCedula = pacienteRepository.findByCedula(valor);
+        if (!porCedula.isEmpty()) {
+            return ResponseEntity.ok(mapToDTO(porCedula.get(0)));
         }
 
-        // B. LÓGICA DE UNIFICACIÓN (FUSIÓN DE LOS 24 REGISTROS)
-        
-        // 1. Ordenamos: El paciente con ID más alto (el más nuevo) va primero
-        pacientesEncontrados.sort((p1, p2) -> p2.getIdPaciente().compareTo(p1.getIdPaciente()));
-
-        // 2. Tomamos el más reciente como el "Paciente Principal"
-        Paciente pacienteUnificado = pacientesEncontrados.get(0);
-
-        // 3. Recorremos los otros (los antiguos) para recuperar datos perdidos
-        for (int i = 1; i < pacientesEncontrados.size(); i++) {
-            Paciente duplicado = pacientesEncontrados.get(i);
-
-            // FUSIONAR HISTORIA CLÍNICA: Si el duplicado tiene historial, se lo sumamos al principal
-            if (duplicado.getHistoriaClinica() != null && !duplicado.getHistoriaClinica().isEmpty()) {
-                if (pacienteUnificado.getHistoriaClinica() == null) {
-                    pacienteUnificado.setHistoriaClinica(duplicado.getHistoriaClinica());
-                } else {
-                    pacienteUnificado.getHistoriaClinica().addAll(duplicado.getHistoriaClinica());
-                }
-            }
-
-            // RELLENAR DATOS VACÍOS: Si al principal le falta algo (ej. Tipo de Sangre), lo tomamos del duplicado
-            if (pacienteUnificado.getTipoSangre() == null) pacienteUnificado.setTipoSangre(duplicado.getTipoSangre());
-            if (pacienteUnificado.getSexo() == null) pacienteUnificado.setSexo(duplicado.getSexo());
-            if (pacienteUnificado.getFechaNacimiento() == null) pacienteUnificado.setFechaNacimiento(duplicado.getFechaNacimiento());
-            
-            // FUSIONAR IDs DE ANTECEDENTES (Importante para que no salga bloqueado)
-            if (pacienteUnificado.getIdAntecedentesPerinatales() == null) pacienteUnificado.setIdAntecedentesPerinatales(duplicado.getIdAntecedentesPerinatales());
-            if (pacienteUnificado.getIdAntecedentesInmunizaciones() == null) pacienteUnificado.setIdAntecedentesInmunizaciones(duplicado.getIdAntecedentesInmunizaciones());
-            if (pacienteUnificado.getIdAntecedentesFamiliares() == null) pacienteUnificado.setIdAntecedentesFamiliares(duplicado.getIdAntecedentesFamiliares());
-            if (pacienteUnificado.getIdAntecedentesDesarrollo() == null) pacienteUnificado.setIdAntecedentesDesarrollo(duplicado.getIdAntecedentesDesarrollo());
+        try {
+            return pacienteRepository.findById(Integer.parseInt(valor))
+                    .map(this::mapToDTO)
+                    .map(ResponseEntity::ok)
+                    .orElse(ResponseEntity.notFound().build());
+        } catch (NumberFormatException e) {
+            return ResponseEntity.notFound().build();
         }
-
-        // 4. Devolvemos el paciente unificado como si fuera uno solo
-        return ResponseEntity.ok(mapToDTO(pacienteUnificado));
     }
 
     // --- 3. LISTAR TODOS ---

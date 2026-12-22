@@ -1,8 +1,11 @@
 // src/components/Toast/ToastNotification.tsx
 // Sistema de notificaciones toast para feedback del usuario
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { CircleAlert, CircleCheck, Info, TriangleAlert, X } from 'lucide-react';
 import './ToastNotification.css';
+
+const ICONOS = { info: Info, success: CircleCheck, warning: TriangleAlert, error: CircleAlert };
 
 export type ToastType = 'info' | 'success' | 'warning' | 'error';
 
@@ -21,35 +24,28 @@ interface ToastNotificationProps {
 export function ToastNotification({ toast, onDismiss }: ToastNotificationProps) {
     const [isExiting, setIsExiting] = useState(false);
 
+    const handleDismiss = useCallback(() => {
+        setIsExiting(true);
+        setTimeout(() => onDismiss(toast.id), 200);
+    }, [onDismiss, toast.id]);
+
     useEffect(() => {
         if (toast.duration) {
-            const timer = setTimeout(() => {
-                handleDismiss();
-            }, toast.duration);
+            const timer = setTimeout(handleDismiss, toast.duration);
             return () => clearTimeout(timer);
         }
-    }, [toast]);
+    }, [toast.duration, handleDismiss]);
 
-    const handleDismiss = () => {
-        setIsExiting(true);
-        setTimeout(() => onDismiss(toast.id), 300);
-    };
-
-    const iconMap = {
-        info: 'bi-info-circle-fill',
-        success: 'bi-check-circle-fill',
-        warning: 'bi-exclamation-triangle-fill',
-        error: 'bi-x-circle-fill'
-    };
+    const Icono = ICONOS[toast.type];
 
     return (
-        <div className={`toast-notification toast-${toast.type} ${isExiting ? 'toast-exit' : 'toast-enter'}`}>
+        <div role={toast.type === 'error' ? 'alert' : 'status'} className={`toast-notification toast-${toast.type} ${isExiting ? 'toast-exit' : ''}`}>
             <div className="toast-content">
-                <i className={`bi ${iconMap[toast.type]} toast-icon`}></i>
+                <Icono size={18} className="toast-icon" aria-hidden="true" />
                 <span className="toast-message">{toast.message}</span>
             </div>
-            <button className="toast-close" onClick={handleDismiss}>
-                <i className="bi bi-x"></i>
+            <button type="button" className="toast-close" aria-label="Cerrar aviso" onClick={handleDismiss}>
+                <X size={16} aria-hidden="true" />
             </button>
         </div>
     );

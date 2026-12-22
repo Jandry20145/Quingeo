@@ -33,9 +33,21 @@ public class AuthController {
     private final UsuarioRepository usuarioRepository;
     private final ConsultaRepository consultaRepository;
     private final JwtService jwtService;
+    private final org.springframework.security.crypto.password.PasswordEncoder passwordEncoder;
+    private final ec.gob.salud.hce.backend.security.IntentosLogin intentosLogin;
+    private final ec.gob.salud.hce.backend.service.AuditoriaService auditoria;
 
     @PostMapping("/login")
-    public ResponseEntity<Map<String, Object>> login(@RequestBody LoginRequest request, HttpServletRequest httpRequest) {
+    public ResponseEntity<Map<String, Object>> login(@jakarta.validation.Valid @RequestBody LoginRequest request, HttpServletRequest httpRequest) {
+        String ip = httpRequest.getRemoteAddr();
+        if (intentosLogin.estaBloqueado(request.getUsername(), ip)) {
+            auditoria.registrar(request.getUsername(), "LOGIN_BLOQUEADO", null, httpRequest);
+            Map<String, Object> bloqueado = new HashMap<>();
+            bloqueado.put("success", false);
+            bloqueado.put("error", "Demasiados intentos fallidos. Espere 15 minutos e inténtelo de nuevo.");
+            return ResponseEntity.status(429).body(bloqueado);
+        }
+
         try {
             Authentication authentication = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(request.getUsername(), request.getPassword())
@@ -45,7 +57,9 @@ public class AuthController {
             Usuario usuarioReal = usuarioRepository.findByUsername(request.getUsername())
                     .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
 
-            String token = jwtService.generateToken(usuarioReal.getUsername());
+            String token = jwtService.generateToken(usuarioReal.getUsername(), usuarioReal.getPassword());
+            intentosLogin.registrarExito(request.getUsername(), ip);
+            auditoria.registrar(usuarioReal.getUsername(), "LOGIN", null, httpRequest);
 
             Map<String, Object> response = new HashMap<>();
             response.put("success", true);
@@ -59,6 +73,8 @@ public class AuthController {
                     .header(HttpHeaders.SET_COOKIE, buildAuthCookie(token, httpRequest.isSecure()).toString())
                     .body(response);
         } catch (Exception e) {
+            intentosLogin.registrarFallo(request.getUsername(), ip);
+            auditoria.registrar(request.getUsername(), "LOGIN_FALLIDO", null, httpRequest);
             Map<String, Object> errorResponse = new HashMap<>();
             errorResponse.put("success", false);
             errorResponse.put("error", "Credenciales incorrectas");
@@ -68,6 +84,7 @@ public class AuthController {
 
     @PostMapping("/logout")
     public ResponseEntity<Map<String, Object>> logout(HttpServletRequest httpRequest) {
+        auditoria.registrar("LOGOUT", null, httpRequest);
         SecurityContextHolder.clearContext();
 
         Map<String, Object> response = new HashMap<>();
@@ -84,7 +101,7 @@ public class AuthController {
                 .httpOnly(true)
                 .secure(secure)
                 .path("/")
-                .sameSite("Lax")
+                .sameSite("Strict")
                 .maxAge(jwtService.getExpirationSeconds())
                 .build();
     }
@@ -94,7 +111,7 @@ public class AuthController {
                 .httpOnly(true)
                 .secure(secure)
                 .path("/")
-                .sameSite("Lax")
+                .sameSite("Strict")
                 .maxAge(0)
                 .build();
     }
@@ -104,43 +121,54 @@ public class AuthController {
      * Mapea las consultas registradas en la base de datos MySQL.
      */
     @GetMapping("/historial")
-    public ResponseEntity<?> getHistorial() {
-        try {
-            List<Map<String, Object>> historial = consultaRepository.findAll().stream().map(c -> {
-                Map<String, Object> actividad = new HashMap<>();
-                
-                // Usamos idConsulta definido en la entidad
-                actividad.put("id", c.getIdConsulta());
-                
-                // Extraemos el médico directamente del String 'usuarioMedico'
-                actividad.put("usuarioNombre", c.getUsuarioMedico() != null ? c.getUsuarioMedico() : "Médico no asignado");
-                
-                actividad.put("accion", "CONSULTA REGISTRADA"); 
-                
-                // Validación del paciente para evitar el error 500 si los datos son nulos
-                if (c.getPaciente() != null) {
-                    // Se asume que Paciente tiene getNombres() y getApellidos() basados en errores previos
-                    String nombrePac = c.getPaciente().getPrimerNombre() + " " + c.getPaciente().getApellidoPaterno();
-                    actividad.put("pacienteNombre", nombrePac);
-                } else {
-                    actividad.put("pacienteNombre", "Paciente no identificado");
-                }
-                
-                // Fecha capturada por @PrePersist en la entidad
-                actividad.put("fechaHora", c.getFechaCreacion());
-                
-                return actividad;
-            }).collect(Collectors.toList());
+    public ResponseEntity<List<Map<String, Object>>> getHistorial() {
+        List<Map<String, Object>> historial = consultaRepository.findAll().stream().map(c -> {
+            Map<String, Object> actividad = new HashMap<>();
+            actividad.put("id", c.getIdConsulta());
+            actividad.put("usuarioNombre", c.getUsuarioMedico() != null ? c.getUsuarioMedico() : "Médico no asignado");
+            actividad.put("accion", "CONSULTA REGISTRADA");
+            if (c.getPaciente() != null) {
+                actividad.put("pacienteNombre",
+                        c.getPaciente().getPrimerNombre() + " " + c.getPaciente().getApellidoPaterno());
+            } else {
+                actividad.put("pacienteNombre", "Paciente no identificado");
+            }
+            actividad.put("fechaHora", c.getFechaCreacion());
+            return actividad;
+        }).collect(Collectors.toList());
 
-            return ResponseEntity.ok(historial);
-        } catch (Exception e) {
-            // Imprime el error en la consola de Spring Boot para depuración
-            e.printStackTrace(); 
-            Map<String, String> errorMap = new HashMap<>();
-            errorMap.put("error", "Error interno al procesar el historial");
-            errorMap.put("details", e.getMessage());
-            return ResponseEntity.status(500).body(errorMap);
+        return ResponseEntity.ok(historial);
+    }
+
+    /**
+     * Cambia la contraseña del usuario que tiene la sesión iniciada.
+     */
+    @PostMapping("/password")
+    public ResponseEntity<Map<String, Object>> cambiarPassword(
+            @jakarta.validation.Valid @RequestBody ec.gob.salud.hce.backend.dto.CambioPasswordRequest request,
+            Authentication authentication, HttpServletRequest httpRequest) {
+        Usuario usuario = usuarioRepository.findByUsername(authentication.getName())
+                .orElseThrow(() -> new IllegalArgumentException("Usuario no encontrado"));
+
+        if (!passwordEncoder.matches(request.getPasswordActual(), usuario.getPassword())) {
+            throw new IllegalArgumentException("La contraseña actual no es correcta");
         }
+        if (passwordEncoder.matches(request.getPasswordNueva(), usuario.getPassword())) {
+            throw new IllegalArgumentException("La contraseña nueva debe ser distinta de la actual");
+        }
+
+        usuario.setPassword(passwordEncoder.encode(request.getPasswordNueva()));
+        usuarioRepository.save(usuario);
+        auditoria.registrar("CAMBIO_PASSWORD", null, httpRequest);
+
+        Map<String, Object> response = new HashMap<>();
+        response.put("success", true);
+        response.put("mensaje", "Contraseña actualizada");
+        // Las demás sesiones quedan cerradas; esta sigue con un token nuevo.
+        String token = jwtService.generateToken(usuario.getUsername(), usuario.getPassword());
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, buildAuthCookie(token, httpRequest.isSecure()).toString())
+                .body(response);
     }
 
 }

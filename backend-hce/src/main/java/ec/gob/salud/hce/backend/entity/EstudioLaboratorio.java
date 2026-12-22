@@ -6,7 +6,10 @@ import java.time.LocalDate;
 
 @Entity
 @Table(name = "estudios_laboratorios")
-@Data // Genera automáticamente getId(), getTipo(), etc.
+// Sin @Data: cada fila es un elemento distinto aunque sus campos coincidan (identidad por objeto).
+@lombok.Getter
+@lombok.Setter
+@lombok.ToString
 public class EstudioLaboratorio {
 
     @Id

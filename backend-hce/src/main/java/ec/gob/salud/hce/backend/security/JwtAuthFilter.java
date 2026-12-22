@@ -15,6 +15,9 @@ import java.io.IOException;
 @RequiredArgsConstructor
 public class JwtAuthFilter extends OncePerRequestFilter {
 
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(JwtAuthFilter.class);
+
+
     private static final String AUTH_COOKIE_NAME = "HCE_AUTH_TOKEN";
 
     private final JwtService jwtService;
@@ -32,20 +35,18 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         if (token != null && !token.isBlank()) {
             
             try {
-                if (jwtService.isTokenValid(token)) {
-                    String username = jwtService.extractUsername(token);
-                    UserDetails userDetails = userDetailsService.loadUserByUsername(username);
+                io.jsonwebtoken.Claims claims = jwtService.leer(token);
+                UserDetails userDetails = claims == null ? null : userDetailsService.loadUserByUsername(claims.getSubject());
+                if (userDetails != null && jwtService.esDeLaPasswordActual(claims, userDetails.getPassword())) {
 
                     UsernamePasswordAuthenticationToken auth =
                             new UsernamePasswordAuthenticationToken(
                                     userDetails, null, userDetails.getAuthorities());
 
                     SecurityContextHolder.getContext().setAuthentication(auth);
-                } else {
-                    System.out.println("JWT Token inválido: " + token);
                 }
             } catch (Exception e) {
-                System.out.println("Error procesando JWT: " + e.getMessage());
+                log.warn("No se pudo procesar el token de sesión: {}", e.getMessage());
             }
         }
 

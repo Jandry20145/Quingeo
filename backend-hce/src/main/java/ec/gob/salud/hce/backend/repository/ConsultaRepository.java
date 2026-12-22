@@ -11,6 +11,12 @@ public interface ConsultaRepository extends JpaRepository<Consulta, Long> {
 
     List<Consulta> findByPaciente_IdPaciente(Integer idPaciente);
 
+    java.util.Optional<Consulta> findByUuidOffline(String uuidOffline);
+
+    @EntityGraph(attributePaths = { "planes", "estudios" })
+    @Query("SELECT c FROM Consulta c WHERE c.lastModified >= :desde")
+    List<Consulta> findModificadasDesde(@Param("desde") java.time.LocalDateTime desde);
+
     List<Consulta> findByPaciente_IdPacienteOrderByFechaConsultaDesc(Integer idPaciente);
 
     // Cargar consultas con planes y estudios para sync down/listados completos

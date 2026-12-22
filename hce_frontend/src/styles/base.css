@@ -1,0 +1,16 @@
+/* Hallmark · redesign: full · shape: app screen · genre: modern-minimal · theme: brand (familia SoftSkills) · part: base.css */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { overflow-x: clip; background: var(--color-paper); }
+html { scrollbar-color: var(--color-rule-strong) transparent; scroll-padding-top: var(--space-3xl); }
+body { margin: 0; color: var(--color-ink); font-family: var(--font-body); font-size: var(--text-md); line-height: 1.55; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; caret-color: var(--color-accent); }
+::selection { background: color-mix(in srgb, var(--color-accent) 22%, transparent); }
+:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 0.16em; }
+p { margin: 0; text-wrap: pretty; }
+p:not([class]) { max-width: 65ch; }
+img { max-width: 100%; height: auto; display: block; }
+svg { display: block; flex-shrink: 0; }
+[hidden] { display: none !important; }
+button, input, select, textarea { font: inherit; }
+button:not(:disabled), select:not(:disabled), summary { cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; } }

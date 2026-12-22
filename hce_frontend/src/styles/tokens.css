@@ -1,0 +1,38 @@
+/* SoftPediaCare · colores, letra y medidas. Familia SoftSkills: azul marino, azul de acción y un
+   punto verde azulado. Es el único archivo con colores literales. */
+:root {
+  color-scheme: light;
+  --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 32px; --space-2xl: 48px; --space-3xl: 96px;
+  --text-xs: 0.75rem; --text-sm: 0.875rem; --text-md: 0.9375rem; --text-lg: 1.0625rem; --text-xl: 1.25rem; --text-page: 1.75rem;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1); --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --dur-micro: 150ms; --dur-short: 220ms; --dur-drawer: 320ms;
+  --z-raised: 10; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500;
+
+  /* Fondos */
+  --color-paper: #f5f7fa; --color-paper-3: #ebeff5; --color-surface: #ffffff; --color-panel: #f5f7fa;
+  --color-hover: #f5f7fa; --color-selected: #eaf2fb;
+  /* Texto: el tenue mantiene 4,5:1 también sobre --color-paper */
+  --color-ink: #172b42; --color-ink-2: #44546a; --color-muted: #5f6f86;
+  /* Reglas; el borde de los campos llega a 3:1 */
+  --color-rule: #e5eaf0; --color-rule-strong: #cfd8e3; --color-field: #ffffff; --color-field-border: #7f8fa5;
+  /* Marca */
+  --color-navy: #173b63; --color-navy-deep: #10294a; --color-on-navy: #ffffff; --color-on-navy-2: #d3deeb;
+  --color-accent: #2674c8; --color-accent-deep: #1f62ab; --color-accent-text: #2470c2; --color-accent-soft: #eaf2fb; --color-accent-ink: #ffffff;
+  --color-teal: #16a394; --color-teal-light: #5fd0c4; /* gráficos y marca, nunca texto sobre blanco */
+  --color-focus: #2674c8;
+  /* Estados: solo para significado clínico o del sistema */
+  --color-success: #0e7a5e; --color-success-soft: #e6f5f0;
+  --color-warning: #8a5a0c; --color-warning-solid: #d69b36; --color-warning-soft: #fcf4e4;
+  --color-error: #b63a36; --color-error-deep: #8c2723; --color-error-solid: #d9534f; --color-error-soft: #fcefee;
+  --color-scrim: rgb(16 41 74 / 0.45);
+
+  --font-display: "Manrope Variable", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --tracking-display: -0.03em;
+  --radius-card: 14px; --radius-input: 10px; --radius-small: 8px; --radius-pill: 999px;
+  --shadow-surface: 0 1px 2px rgb(23 43 66 / 0.04);
+  --shadow-pop: 0 1px 2px rgb(23 43 66 / 0.05), 0 12px 32px -16px rgb(23 43 66 / 0.28);
+  --control-h: 40px; --control-h-sm: 34px; --sidebar-w: 256px;
+  /* Alto de la franja de la demostración (0 en la instalación real) */
+  --franja-h: 0px;
+}

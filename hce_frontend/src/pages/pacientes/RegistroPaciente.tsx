@@ -1,62 +1,34 @@
 import { useState, useEffect } from 'react';
-import { registrarPaciente } from "../../services/dbPacienteService";
+import { useNavigate } from 'react-router-dom';
 import { v4 as uuidv4 } from "uuid";
+import { DEMO } from "../../config/demo";
+import { registrarPaciente } from "../../services/dbPacienteService";
 import { useToast } from "../../contexts/ToastContext";
-import { dbHelpers, db } from "../../db/db";
+import { db } from "../../db/db";
 import { syncService } from "../../services/syncService";
+import type { CatalogoItem } from "../../db/db";
+import { validarCedulaEcuatoriana } from "../../utils/cedula.utils";
+import { edadTexto } from "../../utils/fecha.utils";
+
+type Pestana = 'identificacion' | 'filiacion';
+
+const SOLO_LETRAS = /^[a-zA-ZáéíóúüÁÉÍÓÚÜñÑ'\s-]*$/;
+const SOLO_CIFRAS = /^\d*$/;
+const TIPOS_SANGRE = ['O+', 'O-', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-'];
+const ANIOS_ESCOLARES = ['No aplica', 'Inicial 1', 'Inicial 2', '1ro Básica', '2do Básica', '3ro Básica', '4to Básica', '5to Básica', '6to Básica', '7mo Básica', '8vo Básica', '9no Básica', '10mo Básica', '1ro Bachillerato', '2do Bachillerato', '3ro Bachillerato', 'Universidad'];
+const CAMPOS_RESPONSABLE = ['primerNombreRes', 'primerApellidoRes', 'parentesco', 'telefonoContacto'];
+const OBLIGATORIOS = new Set(['cedula', 'primerNombre', 'primerApellido', 'fechaNacimiento', 'sexo', 'provincia', 'canton', ...CAMPOS_RESPONSABLE]);
+
+const obtenerFechaHoy = () => {
+  const hoy = new Date();
+  return `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`;
+};
 
 export default function RegistroPaciente() {
-  const [activeTab, setActiveTab] = useState<'identificacion' | 'filiacion'>('identificacion');
+  const navigate = useNavigate();
+  const [activeTab, setActiveTab] = useState<Pestana>('identificacion');
   const { showSuccessToast, showWarningToast } = useToast();
-
-  // MODIFICACIÓN 1: El nombre se inicializa vacío y se carga del login
-  const [nombreDoctor, setNombreDoctor] = useState("Cargando...");
-  const [inicial, setInicial] = useState('D');
-
-  useEffect(() => {
-    const storedUser = localStorage.getItem('usuarioLogueado');
-    if (storedUser) {
-      const userData = JSON.parse(storedUser);
-      const nombreCompleto = userData.nombres && userData.apellidos 
-        ? `${userData.nombres} ${userData.apellidos}` 
-        : (userData.nombre || "Usuario");
-      
-      setNombreDoctor(nombreCompleto);
-      setInicial(nombreCompleto.charAt(0).toUpperCase() || "D");
-    }
-  }, []);
-
-  // ================= FUNCIÓN AUXILIAR: FECHA DE HOY =================
-  const obtenerFechaHoy = () => {
-    const hoy = new Date();
-    const year = hoy.getFullYear();
-    const month = String(hoy.getMonth() + 1).padStart(2, '0');
-    const day = String(hoy.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-  };
-
-  // ================= FUNCIÓN AUXILIAR: VALIDAR CÉDULA ECUATORIANA =================
-  const validarCedulaEcuatoriana = (cedula: string) => {
-    if (cedula.length !== 10) return false;
-    const digits = cedula.split('').map(Number);
-    if (digits.some(isNaN)) return false;
-    const provincia = Number(cedula.substring(0, 2));
-    if (provincia < 1 || provincia > 24) return false;
-    const digitoTercero = digits[2];
-    if (digitoTercero >= 6) return false;
-    const coeficientes = [2, 1, 2, 1, 2, 1, 2, 1, 2];
-    let suma = 0;
-    for (let i = 0; i < 9; i++) {
-      let valor = digits[i] * coeficientes[i];
-      if (valor >= 10) valor -= 9;
-      suma += valor;
-    }
-    const digitoVerificadorCalculado = suma % 10 === 0 ? 0 : 10 - (suma % 10);
-    return digitoVerificadorCalculado === digits[9];
-  };
-
-  // ================= 1. DATOS DE IDENTIFICACIÓN DEL PACIENTE =================
-  void validarCedulaEcuatoriana;
+  const [errorGeneral, setErrorGeneral] = useState('');
 
   const [tipoIdentificacion, setTipoIdentificacion] = useState<'CEDULA' | 'EXTRANJERO'>('CEDULA');
   const [cedula, setCedula] = useState('');
@@ -66,8 +38,7 @@ export default function RegistroPaciente() {
   const [segundoApellido, setSegundoApellido] = useState('');
   const [fechaCreacion, setFechaCreacion] = useState(obtenerFechaHoy());
   const [fechaNacimiento, setFechaNacimiento] = useState('');
-  const [edad, setEdad] = useState<{ años: number; meses: number } | null>(null);
-  const [mensajeEdad, setMensajeEdad] = useState('');
+  const edad = edadTexto(fechaNacimiento);
   const [sexo, setSexo] = useState('');
   const [grupoEtnico, setGrupoEtnico] = useState('');
   const [provincia, setProvincia] = useState('');
@@ -76,28 +47,9 @@ export default function RegistroPaciente() {
   const [tipoSangre, setTipoSangre] = useState('');
 
   // ================= VALIDAR CÉDULA SEGÚN TIPO =================
-  const validarCedula = (cedulaValor: string) => {
-    if (tipoIdentificacion === 'EXTRANJERO') {
-      return true; // Extranjero acepta cualquier valor
-    }
-    // Ecuatoriana: validar módulo 10
-    if (cedulaValor.length !== 10) return false;
-    const digits = cedulaValor.split('').map(Number);
-    if (digits.some(isNaN)) return false;
-    const provincia = Number(cedulaValor.substring(0, 2));
-    if (provincia < 1 || provincia > 24) return false;
-    const digitoTercero = digits[2];
-    if (digitoTercero >= 6) return false;
-    const coeficientes = [2, 1, 2, 1, 2, 1, 2, 1, 2];
-    let suma = 0;
-    for (let i = 0; i < 9; i++) {
-      let valor = digits[i] * coeficientes[i];
-      if (valor >= 10) valor -= 9;
-      suma += valor;
-    }
-    const digitoVerificadorCalculado = suma % 10 === 0 ? 0 : 10 - (suma % 10);
-    return digitoVerificadorCalculado === digits[9];
-  };
+  // Extranjero acepta cualquier identificación; la cédula ecuatoriana se valida (módulo 10)
+  const validarCedula = (cedulaValor: string) =>
+    tipoIdentificacion === 'EXTRANJERO' || validarCedulaEcuatoriana(cedulaValor);
 
   // ================= 2. DATOS DE FILIACIÓN (RESPONSABLE) =================
   const [primerNombreRes, setPrimerNombreRes] = useState('');
@@ -113,35 +65,15 @@ export default function RegistroPaciente() {
   const [nivelEducativoResponsable, setNivelEducativoResponsable] = useState('');
   const [anioEscolar, setAnioEscolar] = useState('');
 
-  // LÓGICA DE EDAD
-  const manejarFechaNacimiento = (fecha: string) => {
-    setFechaNacimiento(fecha);
-    setMensajeEdad('');
-    if (!fecha) { setEdad(null); return; }
-    const nacimiento = new Date(fecha);
-    const hoy = new Date();
-    if (nacimiento.getTime() > hoy.getTime()) {
-      setEdad(null);
-      setMensajeEdad("La fecha de nacimiento no puede ser mayor a la actual");
-      return;
-    }
-    let anos = hoy.getFullYear() - nacimiento.getFullYear();
-    let meses = hoy.getMonth() - nacimiento.getMonth();
-    if (meses < 0 || (meses === 0 && hoy.getDate() < nacimiento.getDate())) { anos--; meses += 12; }
-    if (hoy.getDate() < nacimiento.getDate()) { meses--; }
-    if (meses < 0) { meses += 12; }
-    setEdad({ años: anos, meses: meses });
-  };
-
   // LISTAS DESDE CATÁLOGOS LOCALES
-  const [provincias, setProvincias] = useState<any[]>([]);
-  const [cantonesList, setCantonesList] = useState<any[]>([]);
-  const [parroquiasList, setParroquiasList] = useState<any[]>([]);
-  const [etnias, setEtnias] = useState<any[]>([]);
-  const [sexos, setSexos] = useState<any[]>([]);
-  const [tiposSangreList, setTiposSangreList] = useState<any[]>([]);
-  const [parentescosList, setParentescosList] = useState<any[]>([]);
-  const [nivelesEducativosList, setNivelesEducativosList] = useState<any[]>([]);
+  const [provincias, setProvincias] = useState<CatalogoItem[]>([]);
+  const [cantonesList, setCantonesList] = useState<CatalogoItem[]>([]);
+  const [parroquiasList, setParroquiasList] = useState<CatalogoItem[]>([]);
+  const [etnias, setEtnias] = useState<CatalogoItem[]>([]);
+  const [sexos, setSexos] = useState<CatalogoItem[]>([]);
+  const [tiposSangreList, setTiposSangreList] = useState<CatalogoItem[]>([]);
+  const [parentescosList, setParentescosList] = useState<CatalogoItem[]>([]);
+  const [nivelesEducativosList, setNivelesEducativosList] = useState<CatalogoItem[]>([]);
 
   useEffect(() => {
     const cargarCatalogos = async () => {
@@ -175,28 +107,22 @@ export default function RegistroPaciente() {
   // VALIDACIÓN
   const [errores, setErrores] = useState<Record<string, string>>({});
   const validarFormulario = () => {
-    const e: any = {};
-
-    // Validación de Identificación
-    if (!cedula.trim()) e.cedula = 'Requerido';
-    else if (!validarCedula(cedula)) e.cedula = tipoIdentificacion === 'EXTRANJERO' ? 'Requerido' : 'Cédula inválida';
-    if (!primerNombre.trim()) e.primerNombre = 'Requerido';
-    if (!primerApellido.trim()) e.primerApellido = 'Requerido';
-    if (!fechaNacimiento) e.fechaNacimiento = 'Requerido';
-    if (mensajeEdad) e.edad = mensajeEdad;
-    if (!sexo) e.sexo = 'Requerido';
-    if (!provincia) e.provincia = 'Requerido';
-    if (!canton) e.canton = 'Requerido';
-
-    // Validación de Filiación y Contacto
-    if (!primerNombreRes.trim()) e.primerNombreRes = 'Requerido';
-    if (!primerApellidoRes.trim()) e.primerApellidoRes = 'Requerido';
-    if (!parentesco) e.parentesco = 'Requerido';
-    if (!telefonoContacto.trim()) e.telefonoContacto = 'Requerido';
-    else if (telefonoContacto.length !== 10) e.telefonoContacto = 'Debe tener 10 dígitos';
-
+    const e: Record<string, string> = {};
+    if (!cedula.trim()) e.cedula = 'Escriba el número de identificación.';
+    else if (!validarCedula(cedula)) e.cedula = 'Esa cédula no es válida. Revise los 10 dígitos.';
+    if (!primerNombre.trim()) e.primerNombre = 'Escriba el primer nombre.';
+    if (!primerApellido.trim()) e.primerApellido = 'Escriba el primer apellido.';
+    if (!fechaNacimiento) e.fechaNacimiento = 'Elija la fecha de nacimiento.';
+    else if (fechaNacimiento > obtenerFechaHoy()) e.fechaNacimiento = 'La fecha de nacimiento no puede ser futura.';
+    if (!sexo) e.sexo = 'Elija el sexo.';
+    if (!provincia) e.provincia = 'Elija la provincia.';
+    if (!canton) e.canton = 'Elija el cantón.';
+    if (!primerNombreRes.trim()) e.primerNombreRes = 'Escriba el nombre del responsable.';
+    if (!primerApellidoRes.trim()) e.primerApellidoRes = 'Escriba el apellido del responsable.';
+    if (!parentesco) e.parentesco = 'Elija el parentesco.';
+    if (telefonoContacto.length !== 10) e.telefonoContacto = 'Escriba los 10 dígitos del celular.';
     setErrores(e);
-    return Object.keys(e).length === 0;
+    return e;
   };
 
   const [guardando, setGuardando] = useState(false);
@@ -204,24 +130,12 @@ export default function RegistroPaciente() {
   const handleGuardarPaciente = async () => {
     if (guardando) return; // Prevenir doble clic
 
-    if (!validarFormulario()) {
-      // Determinar en qué pestaña están los errores
-      const tieneErroresIdentificacion = errores.cedula || errores.primerNombre || errores.primerApellido || errores.fechaNacimiento || errores.sexo || errores.provincia || errores.canton;
-      const tieneErroresFiliacion = errores.primerNombreRes || errores.primerApellidoRes || errores.parentesco || errores.telefonoContacto;
-
-      if (tieneErroresIdentificacion && activeTab !== 'identificacion') {
-        setActiveTab('identificacion');
-        alert("Por favor complete todos los campos obligatorios en la pestaña 'Datos de Identificación'.");
-      } else if (tieneErroresFiliacion && activeTab !== 'filiacion') {
-        setActiveTab('filiacion');
-        alert("Por favor complete todos los campos obligatorios en la pestaña 'Filiación y Contacto'.");
-      } else if (errores.cedula === 'Cédula inválida') {
-        alert("Error: Cédula del paciente inválida.");
-      } else if (mensajeEdad) {
-        alert("Error: " + mensajeEdad);
-      } else {
-        alert("Por favor complete todos los campos obligatorios marcados con *");
-      }
+    setErrorGeneral('');
+    const primero = Object.keys(validarFormulario())[0];
+    if (primero) {
+      // Lleva a la pestaña y al campo que falta.
+      setActiveTab(CAMPOS_RESPONSABLE.includes(primero) ? 'filiacion' : 'identificacion');
+      setTimeout(() => document.getElementById(primero)?.focus());
       return;
     }
 
@@ -237,115 +151,179 @@ export default function RegistroPaciente() {
     const paciente = {
       id: nuevoId,
       cedula, tipoIdentificacion, nombres: nombresPaciente, apellidos: apellidosPaciente,
+      // Se conservan por separado para enviarlos al servidor sin tener que adivinar el corte.
+      primerNombre: primerNombre.trim(), segundoNombre: segundoNombre.trim(),
+      apellidoPaterno: primerApellido.trim(), apellidoMaterno: segundoApellido.trim(),
       fechaCreacion, fechaNacimiento,
-      edad: edad ? `${edad.años} años, ${edad.meses} meses` : '',
+      edad,
       sexo, grupoEtnico, provincia, canton, parroquia, tipoSangre,
-      anioEscolar: (edad && edad.años < 25) ? anioEscolar : null,
+      anioEscolar: anioEscolar || null,
       filiacion: {
         nombreResponsable: nombreCompletoResponsable,
+        primerNombre: primerNombreRes.trim(), segundoNombre: segundoNombreRes.trim(),
+        primerApellido: primerApellidoRes.trim(), segundoApellido: segundoApellidoRes.trim(),
         parentesco, telefonoContacto, nivelEducativoResponsable,
         domicilioActual, provincia: provinciaRes, canton: cantonRes, parroquia: parroquiaRes
       },
       historiaClinica: []
     };
     try {
-      await registrarPaciente(paciente as any);
-
-      // Mostrar notificación con contador de pacientes pendientes
-      const pendingItems = await dbHelpers.getPendingSyncItems();
-      if (!navigator.onLine) {
-        showWarningToast(`✅ Paciente guardado offline - ${pendingItems.length} paciente(s) pendiente(s) de sincronizar`);
-      } else {
-        showSuccessToast('✅ Paciente registrado correctamente');
-      }
-
-    } catch (err: any) {
-      alert(err.message);
+      const guardado = await registrarPaciente(paciente);
+      if (guardado.idPaciente) showSuccessToast(`${nombresPaciente} quedó registrado`);
+      else showWarningToast(`${nombresPaciente} se guardó en este equipo. Se enviará al volver la conexión.`);
+      navigate('/pacientes/consulta');
+    } catch (err) {
+      setErrorGeneral(err instanceof Error ? err.message : String(err));
     } finally {
       setGuardando(false);
     }
   };
 
-  return (
-    <>
-      <div className="d-flex justify-content-between align-items-center mb-4 border-bottom pb-3">
-        <h4 className="text-primary m-0"><i className="bi bi-person-lines-fill me-2"></i> Registro de Historia Clínica Pediátrica</h4>
-        <div className="d-flex align-items-center bg-white px-3 py-2 rounded shadow-sm border">
-          <div className="rounded-circle bg-primary text-white d-flex justify-content-center align-items-center me-2 fw-bold" style={{ width: '35px', height: '35px' }}>
-            {inicial}
-          </div>
-          <div className="lh-1">
-            <small className="d-block text-muted" style={{ fontSize: '0.65rem' }}>Profesional</small>
-            <span className="fw-bold text-dark small">{nombreDoctor}</span>
-          </div>
-        </div>
-      </div>
+  // Catálogos en cascada: los cantones dependen de la provincia y las parroquias, del cantón.
+  const codigoProvincia = (nombre: string) => provincias.find(p => p.nombre === nombre)?.codigo;
+  const cantonesDe = (prov: string) => cantonesList.filter(c => prov && String(c.parentId) === String(codigoProvincia(prov)));
+  const parroquiasDe = (prov: string, cant: string) => {
+    const codigo = cantonesDe(prov).find(c => c.nombre === cant)?.codigo;
+    return codigo ? parroquiasList.filter(p => String(p.parentId) === String(codigo)) : [];
+  };
+  const nombresDe = (items: CatalogoItem[], porDefecto: string[] = []) => items.length > 0 ? items.map(i => i.nombre) : porDefecto;
 
-      <ul className="nav nav-tabs mb-4">
-        <li className="nav-item"><button className={`nav-link ${activeTab === 'identificacion' ? 'active fw-bold' : ''}`} onClick={() => setActiveTab('identificacion')}>1. Datos de Identificación</button></li>
-        <li className="nav-item"><button className={`nav-link ${activeTab === 'filiacion' ? 'active fw-bold' : ''}`} onClick={() => setActiveTab('filiacion')}>2. Filiación y Contacto</button></li>
+  const etiqueta = (id: string, texto: string) => (
+    <label htmlFor={id} className="form-label">{texto}{OBLIGATORIOS.has(id) && <span className="text-danger" aria-hidden="true"> *</span>}</label>
+  );
+  const accesibilidad = (id: string) => ({
+    id,
+    'aria-required': OBLIGATORIOS.has(id) || undefined,
+    'aria-invalid': errores[id] ? true : undefined,
+    'aria-describedby': errores[id] ? `${id}-error` : undefined,
+  });
+  const mensajeError = (id: string) => errores[id] && <div className="invalid-feedback d-block" id={`${id}-error`}>{errores[id]}</div>;
+  const quitarError = (id: string) => { if (errores[id]) setErrores(previos => ({ ...previos, [id]: "" })); };
+
+  const texto = (id: string, nombre: string, valor: string, cambiar: (v: string) => void, columnas = 'col-sm-6 col-lg-3', permitido = SOLO_LETRAS, extra: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
+    <div className={columnas}>
+      {etiqueta(id, nombre)}
+      <input {...accesibilidad(id)} className={`form-control ${errores[id] ? 'is-invalid' : ''}`} value={valor} autoComplete="off" {...extra}
+        onChange={e => { if (permitido.test(e.target.value)) { cambiar(e.target.value); quitarError(id); } }} />
+      {mensajeError(id)}
+    </div>
+  );
+  const lista = (id: string, nombre: string, valor: string, cambiar: (v: string) => void, opciones: string[], deshabilitada = false) => (
+    <div className="col-sm-6 col-lg-4">
+      {etiqueta(id, nombre)}
+      <select {...accesibilidad(id)} className={`form-select ${errores[id] ? 'is-invalid' : ''}`} value={valor} disabled={deshabilitada}
+        onChange={e => { cambiar(e.target.value); quitarError(id); }}>
+        <option value="">Seleccione…</option>
+        {opciones.map(o => <option key={o} value={o}>{o}</option>)}
+      </select>
+      {mensajeError(id)}
+    </div>
+  );
+
+  const pestana = (id: Pestana, nombre: string) => (
+    <li className="nav-item" role="presentation">
+      <button type="button" role="tab" id={`pestana-${id}`} aria-selected={activeTab === id} aria-controls="panel-registro"
+        className={`nav-link ${activeTab === id ? 'active' : ''}`} onClick={() => setActiveTab(id)}>{nombre}</button>
+    </li>
+  );
+
+  return (
+    <div>
+      <header className="page-header">
+        <div>
+          <h1>Registrar paciente</h1>
+          <p>Los campos con <span className="text-danger">*</span> son obligatorios. Sin conexión, el registro se guarda en este equipo.</p>
+        </div>
+      </header>
+
+      <ul className="nav nav-tabs mb-4" role="tablist">
+        {pestana('identificacion', '1. Paciente')}
+        {pestana('filiacion', '2. Responsable')}
       </ul>
 
-      <div className="card shadow-sm border-0">
-        <div className="card-body p-4">
+      <form className="card" noValidate onSubmit={e => { e.preventDefault(); if (activeTab === 'identificacion') setActiveTab('filiacion'); else handleGuardarPaciente(); }}>
+        <div className="card-body" role="tabpanel" id="panel-registro" aria-labelledby={`pestana-${activeTab}`}>
           {activeTab === 'identificacion' && (
             <div className="row g-3">
-              <div className="col-12"><h6 className="text-muted border-bottom pb-2">Datos Personales del Paciente</h6></div>
-              <div className="col-md-4">
-                <label className="form-label fw-bold small text-primary">TIPO DE IDENTIFICACIÓN</label>
-                <select className="form-select" value={tipoIdentificacion} onChange={e => { setTipoIdentificacion(e.target.value as 'CEDULA' | 'EXTRANJERO'); setCedula(''); }}>
-                  <option value="CEDULA">CÉDULA ECUATORIANA</option>
-                  <option value="EXTRANJERO">PASAPORTE / IDENTIFICACIÓN EXTRANJERA</option>
+              <div className="col-12"><h2 className="h5">Datos personales</h2></div>
+              <div className="col-lg-4">
+                {etiqueta('tipoIdentificacion', 'Tipo de identificación')}
+                <select id="tipoIdentificacion" className="form-select" value={tipoIdentificacion} onChange={e => { setTipoIdentificacion(e.target.value as 'CEDULA' | 'EXTRANJERO'); setCedula(''); quitarError('cedula'); }}>
+                  <option value="CEDULA">Cédula ecuatoriana</option>
+                  <option value="EXTRANJERO">Pasaporte o identificación extranjera</option>
                 </select>
               </div>
-              <div className="col-md-8">
-                <label className="form-label fw-bold small text-primary">{tipoIdentificacion === 'CEDULA' ? 'NÚMERO DE CÉDULA' : 'NÚMERO DE IDENTIFICACIÓN'}</label>
-                <input type="text" maxLength={20} className={`form-control ${errores.cedula ? 'is-invalid' : ''}`} value={cedula} onChange={e => { if (tipoIdentificacion === 'EXTRANJERO' || /^\d*$/.test(e.target.value)) setCedula(e.target.value); }} placeholder={tipoIdentificacion === 'CEDULA' ? 'Ingrese los 10 dígitos' : 'Ingrese número de identificación'} />
-                {errores.cedula && <div className="invalid-feedback">{errores.cedula}</div>}
+              <div className="col-lg-8">
+                {etiqueta('cedula', tipoIdentificacion === 'CEDULA' ? 'Número de cédula' : 'Número de identificación')}
+                <input {...accesibilidad('cedula')} className={`form-control ${errores.cedula ? 'is-invalid' : ''}`} value={cedula} autoComplete="off"
+                  inputMode={tipoIdentificacion === 'CEDULA' ? 'numeric' : 'text'} maxLength={tipoIdentificacion === 'CEDULA' ? 10 : 20}
+                  onChange={e => { if (tipoIdentificacion === 'EXTRANJERO' || /^\d*$/.test(e.target.value)) { setCedula(e.target.value); quitarError('cedula'); } }} />
+                {mensajeError('cedula')}
+                {DEMO && <div className="form-text">No use una cédula real: elija «Pasaporte o identificación extranjera» y escriba cualquier código.</div>}
               </div>
-              <div className="col-md-3"><label className="form-label fw-bold small">PRIMER NOMBRE <span className="text-danger">*</span></label><input className={`form-control ${errores.primerNombre ? 'is-invalid' : ''}`} value={primerNombre} onChange={e => { if (/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]*$/.test(e.target.value)) setPrimerNombre(e.target.value); }} /></div>
-              <div className="col-md-3"><label className="form-label fw-bold small">SEGUNDO NOMBRE</label><input className="form-control" value={segundoNombre} onChange={e => { if (/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]*$/.test(e.target.value)) setSegundoNombre(e.target.value); }} placeholder="(Opcional)" /></div>
-              <div className="col-md-3"><label className="form-label fw-bold small">PRIMER APELLIDO <span className="text-danger">*</span></label><input className={`form-control ${errores.primerApellido ? 'is-invalid' : ''}`} value={primerApellido} onChange={e => { if (/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]*$/.test(e.target.value)) setPrimerApellido(e.target.value); }} /></div>
-              <div className="col-md-3"><label className="form-label fw-bold small">SEGUNDO APELLIDO</label><input className="form-control" value={segundoApellido} onChange={e => { if (/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]*$/.test(e.target.value)) setSegundoApellido(e.target.value); }} placeholder="(Opcional)" /></div>
-              <div className="col-md-4"><label className="form-label fw-bold small">Fecha de Creación</label><input type="date" className={`form-control ${errores.fechaCreacion ? 'is-invalid' : ''}`} value={fechaCreacion} onChange={e => setFechaCreacion(e.target.value)} /></div>
-              <div className="col-md-4"><label className="form-label fw-bold small">Fecha de Nacimiento</label><input type="date" className={`form-control ${errores.fechaNacimiento ? 'is-invalid' : ''}`} value={fechaNacimiento} onChange={e => manejarFechaNacimiento(e.target.value)} /></div>
-              <div className="col-md-4"><label className="form-label fw-bold small">Edad</label><input className={`form-control ${mensajeEdad ? 'is-invalid' : 'bg-light'}`} disabled value={mensajeEdad ? mensajeEdad : (edad ? `${edad.años} años, ${edad.meses} meses` : 'Seleccione fecha...')} style={{ fontWeight: 'bold', color: mensajeEdad ? '#dc3545' : '#0d6efd', fontSize: mensajeEdad ? '0.8rem' : '1rem' }} /></div>
-              {(!edad || edad.años < 25) && (
-                <div className="col-md-4"><label className="form-label fw-bold small">Año Escolar</label><select className="form-select" value={anioEscolar} onChange={e => setAnioEscolar(e.target.value)}><option value="">Seleccione...</option><option value="Inicial 1">Inicial 1</option><option value="Inicial 2">Inicial 2</option><option value="1ro Básica">1ro Básica</option><option value="2do Básica">2do Básica</option><option value="3ro Básica">3ro Básica</option><option value="4to Básica">4to Básica</option><option value="5to Básica">5to Básica</option><option value="6to Básica">6to Básica</option><option value="7mo Básica">7mo Básica</option><option value="8vo Básica">8vo Básica</option><option value="9no Básica">9no Básica</option><option value="10mo Básica">10mo Básica</option><option value="1ro Bachillerato">1ro Bachillerato</option><option value="2do Bachillerato">2do Bachillerato</option><option value="3ro Bachillerato">3ro Bachillerato</option><option value="Universidad">Universidad</option><option value="No aplica">No aplica</option></select></div>
-              )}
-              <div className="col-md-4"><label className="form-label fw-bold small">Sexo</label><select className="form-select" value={sexo} onChange={e => setSexo(e.target.value)}><option value="">Seleccione...</option>{sexos.map(s => <option key={s.codigo} value={s.nombre}>{s.nombre}</option>)}</select></div>
-              <div className="col-md-4"><label className="form-label fw-bold small">Tipo de Sangre</label><select className="form-select" value={tipoSangre} onChange={e => setTipoSangre(e.target.value)}><option value="">Seleccione...</option>{tiposSangreList.length > 0 ? tiposSangreList.map(t => <option key={t.codigo} value={t.nombre}>{t.nombre}</option>) : <><option value="A+">A+</option><option value="A-">A-</option><option value="B+">B+</option><option value="B-">B-</option><option value="AB+">AB+</option><option value="AB-">AB-</option><option value="O+">O+</option><option value="O-">O-</option></>}</select></div>
-              <div className="col-md-4"><label className="form-label fw-bold small">Grupo Étnico</label><select className="form-select" value={grupoEtnico} onChange={e => setGrupoEtnico(e.target.value)}><option value="">Seleccione...</option>{etnias.length > 0 ? etnias.map(e => <option key={e.codigo} value={e.nombre}>{e.nombre}</option>) : <><option value="Mestizo">Mestizo</option><option value="Blanco">Blanco</option><option value="Indígena">Indígena</option><option value="Afroecuatoriano">Afroecuatoriano</option></>}</select></div>
-              <div className="col-12 mt-4"><h6 className="text-muted border-bottom pb-2">Ubicación Geográfica del Paciente</h6></div>
-              <div className="col-md-4"><label className="form-label fw-bold small">Provincia</label><select className="form-select" value={provincia} onChange={e => { setProvincia(e.target.value); setCanton(''); setParroquia('') }}><option value="">Seleccione...</option>{provincias.map(p => <option key={p.codigo} value={p.nombre}>{p.nombre}</option>)}</select></div>
-              <div className="col-md-4"><label className="form-label fw-bold small">Cantón</label><select className="form-select" value={canton} onChange={e => { setCanton(e.target.value); setParroquia('') }} disabled={!provincia}><option value="">Seleccione...</option>{cantonesList.filter(c => c.parentId?.toString() === provincias.find(p => p.nombre === provincia)?.codigo).map(c => <option key={c.codigo} value={c.nombre}>{c.nombre}</option>)}</select></div>
-              <div className="col-md-4"><label className="form-label fw-bold small">Parroquia</label><select className="form-select" value={parroquia} onChange={e => setParroquia(e.target.value)} disabled={!canton}><option value="">Seleccione...</option>{parroquiasList.filter(p => String(p.parentId) === String(cantonesList.find(c => c.nombre === canton && String(c.parentId) === String(provincias.find(pr => pr.nombre === provincia)?.codigo))?.codigo)).map(p => <option key={p.codigo} value={p.nombre}>{p.nombre}</option>)}</select></div>
+              {texto('primerNombre', 'Primer nombre', primerNombre, setPrimerNombre)}
+              {texto('segundoNombre', 'Segundo nombre', segundoNombre, setSegundoNombre)}
+              {texto('primerApellido', 'Primer apellido', primerApellido, setPrimerApellido)}
+              {texto('segundoApellido', 'Segundo apellido', segundoApellido, setSegundoApellido)}
+              <div className="col-sm-6 col-lg-4">
+                {etiqueta('fechaNacimiento', 'Fecha de nacimiento')}
+                <input type="date" {...accesibilidad('fechaNacimiento')} className={`form-control ${errores.fechaNacimiento ? 'is-invalid' : ''}`} max={obtenerFechaHoy()}
+                  value={fechaNacimiento} onChange={e => { setFechaNacimiento(e.target.value); quitarError('fechaNacimiento'); }} />
+                {mensajeError('fechaNacimiento')}
+                {edad && <div className="form-text" role="status">{edad}</div>}
+              </div>
+              {lista('sexo', 'Sexo', sexo, setSexo, nombresDe(sexos, ['Masculino', 'Femenino']))}
+              {lista('tipoSangre', 'Tipo de sangre', tipoSangre, setTipoSangre, nombresDe(tiposSangreList, TIPOS_SANGRE))}
+              {lista('grupoEtnico', 'Grupo étnico', grupoEtnico, setGrupoEtnico, nombresDe(etnias, ['Mestizo', 'Blanco', 'Indígena', 'Afroecuatoriano']))}
+              {lista('anioEscolar', 'Año escolar', anioEscolar, setAnioEscolar, ANIOS_ESCOLARES)}
+              <div className="col-sm-6 col-lg-4">
+                {etiqueta('fechaCreacion', 'Fecha de apertura de la ficha')}
+                <input type="date" id="fechaCreacion" className="form-control" value={fechaCreacion} onChange={e => setFechaCreacion(e.target.value)} />
+              </div>
+              <div className="col-12 mt-4"><h2 className="h5">Dónde vive</h2></div>
+              {lista('provincia', 'Provincia', provincia, v => { setProvincia(v); setCanton(''); setParroquia(''); }, nombresDe(provincias))}
+              {lista('canton', 'Cantón', canton, v => { setCanton(v); setParroquia(''); }, nombresDe(cantonesDe(provincia)), !provincia)}
+              {lista('parroquia', 'Parroquia', parroquia, setParroquia, nombresDe(parroquiasDe(provincia, canton)), !canton)}
             </div>
           )}
           {activeTab === 'filiacion' && (
             <div className="row g-3">
-
-              <div className="col-12"><h6 className="text-muted border-bottom pb-2">Datos del Responsable / Tutor</h6></div>
-              <div className="col-md-3"><label className="form-label fw-bold small">PRIMER NOMBRE <span className="text-danger">*</span></label><input className={`form-control ${errores.primerNombreRes ? 'is-invalid' : ''}`} value={primerNombreRes} onChange={e => { if (/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]*$/.test(e.target.value)) setPrimerNombreRes(e.target.value); }} placeholder="Ej: Maria" /></div>
-              <div className="col-md-3"><label className="form-label fw-bold small">SEGUNDO NOMBRE</label><input className="form-control" value={segundoNombreRes} onChange={e => { if (/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]*$/.test(e.target.value)) setSegundoNombreRes(e.target.value); }} placeholder="(Opcional)" /></div>
-              <div className="col-md-3"><label className="form-label fw-bold small">PRIMER APELLIDO <span className="text-danger">*</span></label><input className={`form-control ${errores.primerApellidoRes ? 'is-invalid' : ''}`} value={primerApellidoRes} onChange={e => { if (/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]*$/.test(e.target.value)) setPrimerApellidoRes(e.target.value); }} placeholder="Ej: Lopez" /></div>
-              <div className="col-md-3"><label className="form-label fw-bold small">SEGUNDO APELLIDO</label><input className="form-control" value={segundoApellidoRes} onChange={e => { if (/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]*$/.test(e.target.value)) setSegundoApellidoRes(e.target.value); }} placeholder="(Opcional)" /></div>
-              <div className="col-md-4"><label className="form-label fw-bold small">Parentesco con el Paciente <span className="text-danger">*</span></label><select className={`form-select ${errores.parentesco ? 'is-invalid' : ''}`} value={parentesco} onChange={e => setParentesco(e.target.value)}><option value="">Seleccione...</option>{parentescosList.map(p => <option key={p.codigo} value={p.nombre}>{p.nombre}</option>)}</select></div>
-              <div className="col-md-4"><label className="form-label fw-bold small">Teléfono (Celular) <span className="text-danger">*</span></label><input type="text" maxLength={10} className={`form-control ${errores.telefonoContacto ? 'is-invalid' : ''}`} value={telefonoContacto} onChange={e => { if (/^\d*$/.test(e.target.value)) setTelefonoContacto(e.target.value); }} placeholder="09XXXXXXXX" /><div className="form-text small">Máximo 10 dígitos.</div></div>
-              <div className="col-md-4"><label className="form-label fw-bold small">Nivel Educativo</label><select className="form-select" value={nivelEducativoResponsable} onChange={e => setNivelEducativoResponsable(e.target.value)}><option value="">Seleccione...</option>{nivelesEducativosList.map(n => <option key={n.codigo} value={n.nombre}>{n.nombre}</option>)}</select></div>
-              <div className="col-12 mt-3"><h6 className="text-muted border-bottom pb-2">Ubicación del Responsable</h6></div>
-              <div className="col-md-4"><label className="form-label fw-bold small">Provincia</label><select className="form-select" value={provinciaRes} onChange={e => { setProvinciaRes(e.target.value); setCantonRes(''); setParroquiaRes('') }}><option value="">Seleccione...</option>{provincias.map(p => <option key={p.codigo} value={p.nombre}>{p.nombre}</option>)}</select></div>
-              <div className="col-md-4"><label className="form-label fw-bold small">Cantón</label><select className="form-select" value={cantonRes} onChange={e => { setCantonRes(e.target.value); setParroquiaRes('') }} disabled={!provinciaRes}><option value="">Seleccione...</option>{cantonesList.filter(c => c.parentId?.toString() === provincias.find(p => p.nombre === provinciaRes)?.codigo).map(c => <option key={c.codigo} value={c.nombre}>{c.nombre}</option>)}</select></div>
-              <div className="col-md-4"><label className="form-label fw-bold small">Parroquia</label><select className="form-select" value={parroquiaRes} onChange={e => setParroquiaRes(e.target.value)} disabled={!cantonRes}><option value="">Seleccione...</option>{parroquiasList.filter(p => String(p.parentId) === String(cantonesList.find(c => c.nombre === cantonRes && String(c.parentId) === String(provincias.find(pr => pr.nombre === provinciaRes)?.codigo))?.codigo)).map(p => <option key={p.codigo} value={p.nombre}>{p.nombre}</option>)}</select></div>
-              <div className="col-12"><label className="form-label fw-bold small">Dirección Domiciliaria (Calle y Nro)</label><textarea className="form-control" rows={2} value={domicilioActual} onChange={e => setDomicilioActual(e.target.value)} placeholder="Ej: Calle Larga y Benigno Malo..."></textarea></div>
+              <div className="col-12"><h2 className="h5">Madre, padre o tutor</h2></div>
+              {texto('primerNombreRes', 'Primer nombre', primerNombreRes, setPrimerNombreRes)}
+              {texto('segundoNombreRes', 'Segundo nombre', segundoNombreRes, setSegundoNombreRes)}
+              {texto('primerApellidoRes', 'Primer apellido', primerApellidoRes, setPrimerApellidoRes)}
+              {texto('segundoApellidoRes', 'Segundo apellido', segundoApellidoRes, setSegundoApellidoRes)}
+              {lista('parentesco', 'Parentesco con el paciente', parentesco, setParentesco, nombresDe(parentescosList))}
+              {texto('telefonoContacto', 'Teléfono celular (10 dígitos)', telefonoContacto, setTelefonoContacto, 'col-sm-6 col-lg-4', SOLO_CIFRAS, { type: 'tel', inputMode: 'numeric', maxLength: 10 })}
+              {lista('nivelEducativo', 'Nivel educativo', nivelEducativoResponsable, setNivelEducativoResponsable, nombresDe(nivelesEducativosList))}
+              <div className="col-12 mt-4 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <h2 className="h5">Domicilio del responsable</h2>
+                {provincia && (
+                  <button type="button" className="btn btn-light btn-sm" onClick={() => { setProvinciaRes(provincia); setCantonRes(canton); setParroquiaRes(parroquia); }}>
+                    Usar el mismo lugar del paciente
+                  </button>
+                )}
+              </div>
+              {lista('provinciaRes', 'Provincia', provinciaRes, v => { setProvinciaRes(v); setCantonRes(''); setParroquiaRes(''); }, nombresDe(provincias))}
+              {lista('cantonRes', 'Cantón', cantonRes, v => { setCantonRes(v); setParroquiaRes(''); }, nombresDe(cantonesDe(provinciaRes)), !provinciaRes)}
+              {lista('parroquiaRes', 'Parroquia', parroquiaRes, setParroquiaRes, nombresDe(parroquiasDe(provinciaRes, cantonRes)), !cantonRes)}
+              <div className="col-12">
+                {etiqueta('domicilioActual', 'Dirección (calles y número)')}
+                <textarea id="domicilioActual" className="form-control" rows={2} value={domicilioActual} onChange={e => setDomicilioActual(e.target.value)} />
+              </div>
             </div>
           )}
+          {errorGeneral && <div className="alert alert-danger mt-3 mb-0" role="alert">{errorGeneral}</div>}
         </div>
-        <div className="card-footer bg-white text-end py-3">
-          {/* MODIFICACIÓN 2: Cambio de btn-success a btn-primary */}
-          <button className="btn btn-primary px-4 fw-bold" onClick={handleGuardarPaciente}><i className="bi bi-save me-2"></i> GUARDAR PACIENTE</button>
+        <div className="card-footer d-flex flex-wrap justify-content-end gap-2">
+          {activeTab === 'identificacion'
+            ? <button key="siguiente" type="submit" className="btn btn-primary">Siguiente: responsable</button>
+            : <>
+                <button type="button" className="btn btn-light" onClick={() => setActiveTab('identificacion')}>Volver al paciente</button>
+                <button key="guardar" type="submit" className="btn btn-primary" disabled={guardando}>{guardando ? 'Guardando…' : 'Guardar paciente'}</button>
+              </>}
         </div>
-      </div>
-    </>
+      </form>
+    </div>
   );
 }

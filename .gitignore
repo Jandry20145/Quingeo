@@ -45,8 +45,11 @@ yarn-error.log*
 pnpm-debug.log*
 
 # --- Database Dumps ---
-# Descomentar si no se quieren subir los dumps grandes
-# *.sql
+# Los dumps pueden contener datos de pacientes: nunca se suben al repositorio.
+Dump*.sql
+*.dump.sql
+# Respaldos generados con "docker compose run --rm backup"
+backups/
 
 .fake
 SPLIT.md

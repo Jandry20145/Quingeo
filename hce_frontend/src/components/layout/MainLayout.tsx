@@ -1,24 +1,35 @@
-import { Navigate, Outlet } from "react-router-dom";
+import { Suspense, useState } from "react";
+import { Navigate, Outlet, useNavigate } from "react-router-dom";
 import Sidebar from "./Sidebar";
+import { FranjaDemo } from "../FranjaDemo";
+import { DEMO, type RolDemo } from "../../config/demo";
+import { getUsuarioActual, iniciarSesion } from "../../services/authSession";
 
 export default function MainLayout() {
-  if (!localStorage.getItem('usuarioLogueado')) {
+  const navigate = useNavigate();
+  const [usuario, setUsuario] = useState(getUsuarioActual);
+
+  if (!usuario || !getUsuarioActual()) {
     return <Navigate to="/" replace />;
   }
 
-  return (
-    <div style={{ display: "flex", minHeight: "100vh" }}>
-      <Sidebar />
+  const cambiarRol = async (rol: RolDemo) => {
+    setUsuario(await iniciarSesion(rol, ''));
+    navigate('/dashboard');
+  };
 
-      <main
-        style={{
-          flex: 1,
-          background: "#f4f7f6",
-          padding: "2rem",
-        }}
-      >
-        <Outlet />
-      </main>
+  return (
+    <div className={DEMO ? "con-franja" : undefined}>
+      <a href="#contenido" className="btn btn-primary saltar">Saltar al contenido</a>
+      {DEMO && <FranjaDemo rol={usuario.cargo} onCambiar={cambiarRol} />}
+      <div className="app-shell">
+        <Sidebar />
+        <main className="app-main" id="contenido" tabIndex={-1}>
+          <Suspense fallback={<div className="registro-vacio" role="status"><div className="spinner-border" aria-hidden="true"></div><p>Cargando…</p></div>}>
+            <Outlet key={usuario.username} />
+          </Suspense>
+        </main>
+      </div>
     </div>
   );
 }

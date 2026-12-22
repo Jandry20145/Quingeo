@@ -1,5 +1,7 @@
 // src/services/consultaMapper.ts
 // Mapper para convertir ConsultaDTO del backend al formato del frontend
+import type { Consulta, Diagnostico, PlanFarmacologico, PlanNoFarmacologico, ResultadoExamen } from '../models/Consulta';
+import { fechaISO, horaISO } from '../utils/fecha.utils';
 
 export interface ConsultaBackend {
     idConsulta: number;
@@ -22,7 +24,7 @@ export interface ConsultaBackend {
     listaEstudios?: EstudioLaboratorioDTO[];
     referenciaHospital?: boolean;
     motivoReferencia?: string;
-    jsonCompleto?: Record<string, any>;
+    jsonCompleto?: Partial<Consulta> & Record<string, unknown>;
 }
 
 export interface PlanTerapeuticoDTO {
@@ -42,8 +44,35 @@ export interface EstudioLaboratorioDTO {
     resultado: string;
 }
 
-export function mapConsultaBackendToFrontend(consulta: ConsultaBackend): any {
-    const respaldo = consulta.jsonCompleto ?? {};
+/** Lo que se envía al servidor (ConsultaDTO del backend). */
+export interface ConsultaParaServidor {
+    uuidOffline?: string;
+    idPaciente: number | null;
+    uuidPaciente: string | null;
+    fecha?: string;
+    hora?: string;
+    motivo: string;
+    enfermedadActual: string;
+    /** Los signos que no se midieron viajan como null, no como 0. */
+    peso: number | null;
+    talla: number | null;
+    temperatura: number | null;
+    fc: number | null;
+    fr: number | null;
+    spo2: number | null;
+    perimetroCefalico: number | null;
+    diagnosticoTexto: string;
+    tipoDiagnostico: string;
+    referenciaHospital: boolean;
+    motivoReferencia: string;
+    usuario: string;
+    jsonCompleto: Partial<Consulta>;
+    listaPlan: Array<{ medicamento: string; dosis: string; frecuencia: string; duracion: string; indicaciones: string }>;
+    listaEstudios: Array<{ tipo: string; descripcion: string; fecha?: string; resultado: string }>;
+}
+
+export function mapConsultaBackendToFrontend(consulta: ConsultaBackend): Consulta {
+    const respaldo: Partial<Consulta> = consulta.jsonCompleto ?? {};
     const planFarmacologico = respaldo.diagnostico?.plan?.farmacologico;
     const planNoFarmacologico = respaldo.diagnostico?.plan?.noFarmacologico;
     const referenciaHospital = respaldo.referenciaHospital
@@ -112,8 +141,9 @@ export function mapConsultaBackendToFrontend(consulta: ConsultaBackend): any {
                     otros: consulta.listaPlan?.[0]?.indicaciones || ''
                 }
             },
-            pronostico: respaldo.diagnostico?.pronostico || 'Bueno',
-            proximaCita: respaldo.diagnostico?.proximaCita || '',
+            // Aquí no hay respaldo del diagnóstico: valores por defecto
+            pronostico: 'Bueno',
+            proximaCita: '',
             cierre: {
                 referenciaHospital,
                 motivoReferencia
@@ -126,24 +156,30 @@ export function mapConsultaBackendToFrontend(consulta: ConsultaBackend): any {
     };
 }
 
-export function mapConsultaFrontendToBackend(consulta: any, idPaciente: number): any {
-    let fechaISO = consulta.fecha;
-    if (consulta.fecha && consulta.fecha.includes('/')) {
-        const [d, m, y] = consulta.fecha.split('/');
-        fechaISO = `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
-    }
+const decimal = (valor: string | number | undefined) => {
+    const n = parseFloat(String(valor ?? ''));
+    return Number.isNaN(n) ? null : n;
+};
+const entero = (valor: string | number | undefined) => {
+    const n = decimal(valor);
+    return n === null ? null : Math.round(n);
+};
 
-    let horaISO = consulta.hora;
-    if (horaISO && horaISO.length === 5) {
-        horaISO = `${horaISO}:00`;
-    }
+export function mapConsultaFrontendToBackend(consulta: Partial<Consulta>, idPaciente: number | undefined, uuidPaciente?: string): ConsultaParaServidor {
+    // Fecha y hora en el formato que espera el servidor, sea cual sea el formato guardado.
+    const fechaServidor = fechaISO(consulta.fecha) ?? consulta.fecha;
+    const horaServidor = horaISO(consulta.hora);
 
-    const diagnosticoPrincipal = consulta.diagnostico?.principal || {};
+    // El formulario los guarda en el examen físico; signosVitales es de consultas antiguas.
+    const vitales = consulta.examenFisico?.vitales ?? consulta.signosVitales ?? {};
+
+    const diagnosticoPrincipal: Partial<Diagnostico> = consulta.diagnostico?.principal || {};
     const tipoDiagnostico = diagnosticoPrincipal.tipo === 'Definitivo' ? 'DEFINITIVO' : 'PRESUNTIVO';
-    const planFarmacologico = consulta.diagnostico?.plan?.farmacologico || {};
-    const planNoFarmacologico = consulta.diagnostico?.plan?.noFarmacologico || {};
-    const resultados = Array.isArray(consulta.diagnostico?.resultados) ? consulta.diagnostico.resultados : [];
-    const estudiosTexto = consulta.diagnostico?.estudios;
+    const planFarmacologico: Partial<PlanFarmacologico> = consulta.diagnostico?.plan?.farmacologico || {};
+    const planNoFarmacologico: Partial<PlanNoFarmacologico> = consulta.diagnostico?.plan?.noFarmacologico || {};
+    const resultados: ResultadoExamen[] = Array.isArray(consulta.diagnostico?.resultados) ? consulta.diagnostico.resultados : [];
+    const estudios = consulta.diagnostico?.estudios;
+    const estudiosTexto = Array.isArray(estudios) ? estudios.join(', ') : estudios;
     const referenciaHospital = Boolean(consulta.diagnostico?.cierre?.referenciaHospital ?? consulta.referenciaHospital);
     const usuario = consulta.usuario
         || JSON.parse(localStorage.getItem('usuarioLogueado') || '{}')?.username
@@ -151,21 +187,23 @@ export function mapConsultaFrontendToBackend(consulta: any, idPaciente: number):
         || 'admin';
 
     return {
-        idPaciente,
-        fecha: fechaISO,
-        hora: horaISO,
+        // El id local de la consulta la identifica en el servidor: reenviarla no la duplica.
+        uuidOffline: consulta.id,
+        idPaciente: idPaciente ?? null,
+        // Permite subir la consulta de un paciente cuyo id del servidor aún no se conoce.
+        uuidPaciente: uuidPaciente ?? null,
+        fecha: fechaServidor,
+        hora: horaServidor,
         motivo: consulta.motivo || consulta.motivoConsulta || 'Sin motivo',
         enfermedadActual: consulta.enfermedadActual || 'Sin enfermedad actual',
 
-        peso: parseFloat(consulta.signosVitales?.peso) || 0,
-        talla: parseFloat(consulta.signosVitales?.talla) || 0,
-        temperatura: parseFloat(consulta.signosVitales?.temperatura) || 0,
-        fc: parseInt(consulta.signosVitales?.fc) || 0,
-        fr: parseInt(consulta.signosVitales?.fr) || 0,
-        spo2: parseInt(consulta.signosVitales?.spo2) || 0,
-        perimetroCefalico: consulta.signosVitales?.perimetroCefalico
-            ? parseFloat(consulta.signosVitales.perimetroCefalico)
-            : null,
+        peso: decimal(vitales.peso),
+        talla: decimal(vitales.talla),
+        temperatura: decimal(vitales.temperatura),
+        fc: entero(vitales.fc),
+        fr: entero(vitales.fr),
+        spo2: entero(vitales.spo2),
+        perimetroCefalico: decimal(vitales.perimetroCefalico),
 
         diagnosticoTexto: [diagnosticoPrincipal.cie10, diagnosticoPrincipal.descripcion].filter(Boolean).join(' - ') || 'Sin diagnóstico',
         tipoDiagnostico,
@@ -196,17 +234,17 @@ export function mapConsultaFrontendToBackend(consulta: any, idPaciente: number):
         ].filter(plan => plan.medicamento || plan.indicaciones),
 
         listaEstudios: resultados.length > 0
-            ? resultados.map((e: any) => ({
+            ? resultados.map((e: ResultadoExamen) => ({
                 tipo: e.tipo || 'General',
                 descripcion: e.examen || estudiosTexto || 'Estudio',
-                fecha: e.fecha || fechaISO,
+                fecha: fechaISO(e.fecha) ?? fechaServidor,
                 resultado: e.resultado || ''
             }))
             : (typeof estudiosTexto === 'string' && estudiosTexto.trim()
                 ? [{
                     tipo: 'General',
                     descripcion: estudiosTexto.trim(),
-                    fecha: fechaISO,
+                    fecha: fechaServidor,
                     resultado: ''
                 }]
                 : [])
